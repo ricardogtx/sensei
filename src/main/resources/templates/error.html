@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="UTF-8"><title>sensei</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
-<body class="centered"><main class="card narrow"><h1>先生</h1><p th:text="#{error.generic}">Something went wrong.</p>
+<body class="centered"><main class="card narrow"><h1>先生</h1><p class="muted" th:if="${status != null}" th:text="#{error.status(${status})}">Error 500</p>
+<p th:text="${status == 403} ? #{error.403} : (${status == 404} ? #{error.404} : #{error.generic})">Something went wrong.</p>
 <p><a th:href="@{/}">←</a></p></main></body>
 </html>

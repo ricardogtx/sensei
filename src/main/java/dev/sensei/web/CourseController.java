@@ -53,7 +53,10 @@ public class CourseController {
         model.addAttribute("weakPoints", weakPoints.findByCourseIdOrderByStatusAscPriorityAsc(course.getId()));
         model.addAttribute("dueVocabulary",
                 vocabulary.findByCourseIdAndNextReviewLessThanEqualOrderByNextReviewAsc(course.getId(), today));
-        model.addAttribute("vocabulary", vocabulary.findByCourseIdOrderByNextReviewAscTermAsc(course.getId()));
+        model.addAttribute("vocabularyByDate", vocabulary.findByCourseIdOrderByNextReviewAscTermAsc(course.getId())
+                .stream().collect(java.util.stream.Collectors.groupingBy(
+                        dev.sensei.learning.VocabularyItem::getNextReview,
+                        java.util.TreeMap::new, java.util.stream.Collectors.toList())));
         model.addAttribute("targetErrors", targetErrors.findByCourseIdAndActiveTrueOrderByPriorityDescIdAsc(course.getId()));
         return "course";
     }

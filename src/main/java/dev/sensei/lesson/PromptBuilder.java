@@ -26,6 +26,18 @@ import org.springframework.stereotype.Component;
 @Component
 public class PromptBuilder {
 
+    /** Presentation rules that depend on how the platform renders lessons, not on the subject. */
+    static final String FORMATTING = """
+            ## Formatting (the platform renders Markdown)
+            - Comparisons, lists of rules or of examples with two or more attributes: use a Markdown table \
+            (header row + `|---|` separator, one row per line). Never write a table on a single line.
+            - FILL_BLANK: mark the gap with exactly ONE run of five underscores `_____` in the prompt; the \
+            platform puts the input field there. Do not use underscores for anything else in that prompt.
+            - Dialogues: prefix speakers with `A:` / `B:`; never start lines with dashes (— or -), they look like gaps.
+            - In feedback: ✅ for what is right, ❌ before each error (never ×, ✗ or x).
+            - To contrast two forms write "vs." (e.g. *want to* vs. *be used to*); never use × for that.
+            """;
+
     private final TeacherTemplates templates;
     private final WeakPointRepository weakPoints;
     private final VocabularyItemRepository vocabulary;
@@ -48,7 +60,7 @@ public class PromptBuilder {
                 + "\n\n## Task\nCreate lesson number " + number + " of the course \"" + course.getName() + "\" for "
                 + today + ". Explanations in UI language: " + properties.locale().toLanguageTag() + ".\n"
                 + "Return the lesson as JSON (title, topic, intro_markdown with the explanation of the new point, "
-                + "and questions in order: warm-up, practice, free production).\n\n"
+                + "and questions in order: warm-up, practice, free production).\n\n" + FORMATTING + "\n"
                 + learnerContext(course, today);
     }
 
@@ -78,6 +90,7 @@ public class PromptBuilder {
                 + "verdict: keep it and explain. Then write summary_markdown (score per part, what improved, what to "
                 + "practise) and the progress update (weak points with their free-production result, new or reviewed "
                 + "vocabulary, new target errors). UI language: " + properties.locale().toLanguageTag() + ".\n\n"
+                + FORMATTING + "\n"
                 + fence("lesson_and_answers", sb.toString()) + "\n\n" + learnerContext(lesson.getCourse(), today);
     }
 
@@ -87,6 +100,7 @@ public class PromptBuilder {
                 + "(correct every mistake; if a rewrite is still wrong, ask for another attempt). If you truly need a "
                 + "dictionary to answer about word usage, list up to 3 terms in dictionary_lookups; the platform will "
                 + "look them up and send the results. UI language: " + properties.locale().toLanguageTag() + ".\n\n"
+                + FORMATTING + "\n"
                 + fence("learner_message", learnerMessage);
     }
 

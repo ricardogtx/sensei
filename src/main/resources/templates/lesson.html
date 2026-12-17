@@ -29,7 +29,13 @@
         <section th:each="s : ${lesson.sections()}">
             <h2 class="section-title" th:if="${!#strings.isEmpty(s.title())}" th:text="${s.title()}">Section</h2>
             <div class="question card" th:each="q : ${s.questions()}">
-                <div class="prompt"><strong th:text="${q.position()} + '.'">1.</strong> <span th:utext="${q.promptHtml()}">prompt</span></div>
+                <div class="prompt" th:if="${lesson.status().name() == 'OPEN' and q.hasInlineGap()}">
+                    <strong th:text="${q.position()} + '.'">1.</strong>
+                    <th:block th:utext="${q.promptBeforeGap()}"></th:block><input type="text" class="gap"
+                        th:name="'q_' + ${q.id()}" autocomplete="off" spellcheck="false"
+                        th:aria-label="#{lesson.gap}"><th:block th:utext="${q.promptAfterGap()}"></th:block>
+                </div>
+                <div class="prompt" th:unless="${lesson.status().name() == 'OPEN' and q.hasInlineGap()}"><strong th:text="${q.position()} + '.'">1.</strong> <span th:utext="${q.promptHtml()}">prompt</span></div>
 
                 <th:block th:if="${lesson.status().name() == 'OPEN'}">
                     <div class="options" th:if="${q.type().name() == 'MULTIPLE_CHOICE'}">
@@ -38,7 +44,7 @@
                             <span th:text="${#strings.substring('abcdef', it.index, it.index + 1)} + ') ' + ${opt}">option</span>
                         </label>
                     </div>
-                    <input th:if="${q.type().name() == 'FILL_BLANK'}" type="text" th:name="'q_' + ${q.id()}"
+                    <input th:if="${q.type().name() == 'FILL_BLANK' and !q.hasInlineGap()}" type="text" th:name="'q_' + ${q.id()}"
                            autocomplete="off" spellcheck="false">
                     <textarea th:if="${q.type().name() == 'FREE_TEXT' or q.type().name() == 'COMMAND_OUTPUT'}"
                               th:name="'q_' + ${q.id()}" spellcheck="false"
@@ -50,8 +56,9 @@
                         <span th:text="${#strings.isEmpty(q.responseLabel()) ? '—' : q.responseLabel()}">answer</span>
                         <span th:if="${q.verdict() != null}" class="verdict" th:classappend="${q.verdict().name()}"
                               th:text="#{'verdict.' + ${q.verdict().name()}}">verdict</span></p>
-                    <p th:if="${q.answerKeyLabel() != null and q.verdict() != null and q.verdict().name() != 'CORRECT'}" class="muted">
-                        ✓ <span th:text="${q.answerKeyLabel()}">key</span></p>
+                    <p th:if="${q.answerKeyLabel() != null and q.verdict() != null and q.verdict().name() != 'CORRECT'}" class="answer-key">
+                        <span aria-hidden="true">✅</span> <strong th:text="#{lesson.rightAnswer} + ':'">Right answer:</strong>
+                        <span th:text="${q.answerKeyLabel()}">key</span></p>
                     <div class="feedback" th:if="${!#strings.isEmpty(q.feedbackHtml())}" th:utext="${q.feedbackHtml()}">feedback</div>
                 </th:block>
             </div>

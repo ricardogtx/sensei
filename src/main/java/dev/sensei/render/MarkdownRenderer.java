@@ -2,6 +2,7 @@ package dev.sensei.render;
 
 import java.util.List;
 import org.commonmark.Extension;
+import org.commonmark.ext.gfm.tables.TablesExtension;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
 import org.owasp.html.HtmlPolicyBuilder;
@@ -20,7 +21,7 @@ import org.springframework.stereotype.Component;
 @Component("markdown")
 public class MarkdownRenderer {
 
-    private static final List<Extension> EXTENSIONS = List.of();
+    private static final List<Extension> EXTENSIONS = List.of(TablesExtension.create());
 
     private static final PolicyFactory POLICY = Sanitizers.FORMATTING
             .and(Sanitizers.BLOCKS)
@@ -46,6 +47,15 @@ public class MarkdownRenderer {
             return "";
         }
         String html = renderer.render(parser.parse(markdown));
-        return POLICY.sanitize(html);
+        return colorEmoji(POLICY.sanitize(html));
+    }
+
+    /**
+     * ❌ also has a plain text glyph in common fonts (e.g. Ubuntu, DejaVu), so browsers may draw it as a flat "x".
+     * Wrapping it in a constant span lets the CSS force the colour emoji font. Runs after sanitizing and only
+     * inserts a fixed string, so it cannot introduce markup from the model.
+     */
+    static String colorEmoji(String safeHtml) {
+        return safeHtml.replace("❌\uFE0F", "❌").replace("❌", "<span class=\"emoji\">❌</span>");
     }
 }

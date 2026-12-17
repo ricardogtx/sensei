@@ -44,12 +44,13 @@
                 </li>
             </ul>
             <h2 th:text="#{course.vocabulary}">Vocabulary</h2>
-            <table>
-                <tr th:each="v : ${vocabulary}">
-                    <td th:text="${v.term}">term</td>
-                    <td class="muted" th:text="${v.nextReview}">date</td>
-                </tr>
-            </table>
+            <p class="muted small" th:if="${!vocabularyByDate.isEmpty()}" th:text="#{course.vocabularyHint}">hint</p>
+            <div class="vocab-group" th:each="e : ${vocabularyByDate}">
+                <h3 th:text="${#temporals.format(e.key, 'd MMM')} + ' · ' + ${e.value.size()}">18 Dec · 3</h3>
+                <ul class="chips">
+                    <li th:each="v : ${e.value}" th:title="${v.meaning}" th:text="${v.term}" tabindex="0">term</li>
+                </ul>
+            </div>
         </aside>
     </div>
 </main>

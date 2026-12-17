@@ -34,6 +34,25 @@ public final class Views {
     public record QuestionView(Long id, int position, QuestionType type, String promptHtml, List<String> options,
                                String response, String responseLabel, Verdict verdict, String feedbackHtml,
                                String answerKeyLabel, int attempts) {
+
+        private static final java.util.regex.Pattern GAP = java.util.regex.Pattern.compile("_{3,}(?![^<]*>)");
+
+        /** True when a fill-in prompt has a visible gap where the input field can be placed inline. */
+        public boolean hasInlineGap() {
+            return type == QuestionType.FILL_BLANK && GAP.matcher(promptHtml).find();
+        }
+
+        /** Sanitized prompt HTML before the first gap (only meaningful when {@link #hasInlineGap()}). */
+        public String promptBeforeGap() {
+            java.util.regex.Matcher m = GAP.matcher(promptHtml);
+            return m.find() ? promptHtml.substring(0, m.start()) : promptHtml;
+        }
+
+        /** Sanitized prompt HTML after the first gap. */
+        public String promptAfterGap() {
+            java.util.regex.Matcher m = GAP.matcher(promptHtml);
+            return m.find() ? promptHtml.substring(m.end()) : "";
+        }
     }
 
     public record Message(MessageRole role, String html, Instant createdAt) {

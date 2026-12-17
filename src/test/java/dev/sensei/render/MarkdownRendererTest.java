@@ -28,4 +28,16 @@ class MarkdownRendererTest {
         assertThat(html).contains("<strong>bold</strong>", "<code>code</code>", "href=\"https://example.com\"",
                 "rel=\"noopener noreferrer nofollow\"");
     }
+
+    @Test
+    void rendersGfmTables() {
+        String html = renderer.toSafeHtml("| Prep | Example |\n|---|---|\n| before | Run the tests **before merging**. |");
+        assertThat(html).contains("<table>", "<th>Prep</th>", "<td>before</td>", "<strong>before merging</strong>");
+    }
+
+    @Test
+    void wrapsCrossMarkForColourEmojiFont() {
+        assertThat(renderer.toSafeHtml("❌ **wrong**")).contains("<span class=\"emoji\">❌</span> <strong>wrong</strong>");
+        assertThat(renderer.toSafeHtml("<span class=\"emoji\">x</span>")).doesNotContain("<span");
+    }
 }

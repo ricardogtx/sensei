@@ -70,11 +70,11 @@ public class LessonQueries {
         }
         List<Section> sections = bySection.entrySet().stream().map(e -> new Section(e.getKey(), e.getValue())).toList();
         List<Message> msgs = messages.findByLessonIdOrderByCreatedAtAsc(lessonId).stream()
-                .map(m -> new Message(m.getRole(), markdown.toSafeHtml(m.getContentMarkdown()), m.getCreatedAt()))
+                .map(m -> new Message(m.getRole(), markdown.toSafeHtml(teacherMarks(m.getContentMarkdown())), m.getCreatedAt()))
                 .toList();
         return new LessonPage(l.getId(), l.getCourse().getSlug(), l.getCourse().getName(), l.getNumber(), l.getTitle(),
                 l.getTopic(), l.getStatus(), markdown.toSafeHtml(l.getIntroMarkdown()),
-                markdown.toSafeHtml(l.getSummaryMarkdown()), sections, msgs, answered);
+                markdown.toSafeHtml(teacherMarks(l.getSummaryMarkdown())), sections, msgs, answered);
     }
 
     private QuestionView view(Question q, boolean answered) {
@@ -94,7 +94,7 @@ public class LessonQueries {
         }
         return new QuestionView(q.getId(), q.getPosition(), q.getType(), markdown.toSafeHtml(q.getPromptMarkdown()),
                 options, response, responseLabel, a == null ? null : a.getVerdict(),
-                a == null ? "" : markdown.toSafeHtml(a.getFeedbackMarkdown()), keyLabel, q.getAnswers().size());
+                a == null ? "" : markdown.toSafeHtml(teacherMarks(a.getFeedbackMarkdown())), keyLabel, q.getAnswers().size());
     }
 
     private static String optionLabel(List<String> options, String index) {
@@ -104,5 +104,15 @@ public class LessonQueries {
         } catch (NumberFormatException e) {
             return index;
         }
+    }
+
+    private static final java.util.regex.Pattern CROSS = java.util.regex.Pattern.compile("^(\\s*(?:>\\s*)?(?:[-*+]\\s+|\\d+\\.\\s+)?)[×✗✘](?=\\s)", java.util.regex.Pattern.MULTILINE);
+
+    /** A cross between two terms is a comparison ("want to × be used to"): show it as "vs." so it is never read as an error mark. */
+    private static final java.util.regex.Pattern VERSUS = java.util.regex.Pattern.compile("[ \\t]+[×✗✘][ \\t]+(?=\\D)");
+
+    /** Shows error marks as ❌ even in feedback written before the formatting rule existed. */
+    static String teacherMarks(String md) {
+        return md == null ? null : VERSUS.matcher(CROSS.matcher(md).replaceAll("$1❌")).replaceAll(" vs. ");
     }
 }
