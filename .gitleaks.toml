@@ -1,0 +1,19 @@
+# gitleaks configuration: default rules plus personal-data patterns.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "personal-email"
+description = "Personal e-mail address (only GitHub noreply addresses are allowed)"
+regex = '''[a-zA-Z0-9._%+-]+@(gmail|hotmail|outlook|yahoo|icloud|proton|protonmail|live|bol|uol|terra)\.[a-z.]{2,6}'''
+tags = ["pii"]
+
+[[rules]]
+id = "jdbc-url-with-password"
+description = "JDBC URL with embedded credentials"
+regex = '''jdbc:[a-z]+://[^\s"']*password=[^\s"'&]+'''
+tags = ["secret"]
+
+[allowlist]
+description = "Examples and test fixtures"
+paths = ['''docs/.*\.example.*''', '''src/test/resources/fake-claude\.py''']

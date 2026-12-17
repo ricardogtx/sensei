@@ -1,0 +1,26 @@
+# Build
+target/
+*.class
+*.log
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Personal data must never live here. These patterns are a last line of defence:
+# sensei refuses to start if its data directory is inside a git repository.
+*.db
+*.db-journal
+*.sqlite
+.env
+.env.*
+!.env.example
+access-token
+sensei.properties
+!docs/sensei.properties.example
+sensei-data/
+teacher-workspace/

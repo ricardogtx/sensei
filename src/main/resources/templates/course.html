@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head th:replace="~{fragments/layout :: head(${course.name})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="container">
+    <h1 th:text="${course.name}">English</h1>
+    <form th:action="@{/courses/{s}/lessons(s=${course.slug})}" method="post">
+        <button type="submit" th:text="#{course.new}">New lesson</button>
+    </form>
+    <div class="cols">
+        <section>
+            <h2 th:text="#{course.lessons}">Lessons</h2>
+            <p th:if="${lessons.isEmpty()}" class="muted" th:text="#{course.noLessons}">None</p>
+            <table th:unless="${lessons.isEmpty()}">
+                <tr th:each="l : ${lessons}">
+                    <td th:text="'#' + ${l.number()}">#1</td>
+                    <td><a th:href="@{/lessons/{id}(id=${l.id()})}" th:text="${l.title()}">title</a></td>
+                    <td class="muted" th:text="#{'lesson.status.' + ${l.status().name()}}">status</td>
+                    <td class="muted" th:text="${#temporals.format(l.createdAt(), 'yyyy-MM-dd')}">date</td>
+                </tr>
+            </table>
+
+            <h2 th:text="#{course.targetErrors}">Cheat sheet</h2>
+            <table>
+                <tr th:each="t : ${targetErrors}">
+                    <td><span th:if="${t.priority}">🎯 </span><del th:text="${t.wrongForm}">wrong</del></td>
+                    <td><strong th:text="${t.rightForm}">right</strong></td>
+                    <td class="muted" th:text="${t.rule}">rule</td>
+                </tr>
+            </table>
+        </section>
+        <aside>
+            <h2 th:text="#{course.dueToday}">Due today</h2>
+            <ul>
+                <li th:each="v : ${dueVocabulary}"><strong th:text="${v.term}">term</strong> — <span th:text="${v.meaning}">meaning</span></li>
+            </ul>
+            <h2 th:text="#{course.weakPoints}">Weak points</h2>
+            <ul>
+                <li th:each="w : ${weakPoints}">
+                    <span th:text="${w.title}">title</span>
+                    <span class="verdict" th:classappend="${w.status.name() == 'MASTERED'} ? 'CORRECT' : 'PARTIAL'"
+                          th:text="${w.status.name() == 'MASTERED'} ? '✓' : ${w.streak} + '/2'">0/2</span>
+                </li>
+            </ul>
+            <h2 th:text="#{course.vocabulary}">Vocabulary</h2>
+            <table>
+                <tr th:each="v : ${vocabulary}">
+                    <td th:text="${v.term}">term</td>
+                    <td class="muted" th:text="${v.nextReview}">date</td>
+                </tr>
+            </table>
+        </aside>
+    </div>
+</main>
+</body>
+</html>

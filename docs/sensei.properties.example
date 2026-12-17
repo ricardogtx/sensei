@@ -1,0 +1,22 @@
+# Copy to <data-dir>/sensei.properties (default data dir: ~/.sensei, or $SENSEI_DATA_DIR).
+# This file stays OUTSIDE the repository.
+
+# UI language: en or pt-BR
+sensei.locale=en
+
+# RESTRICTED (default): the teacher has no shell and no file access.
+# FULL: the teacher runs in your working directory with your Claude Code memory and CLAUDE.md,
+#       file tools are free only inside sensei.claude.free-paths, everything else needs a click,
+#       network/secrets/destructive actions are always blocked. Loopback only.
+sensei.mode=RESTRICTED
+#sensei.claude.working-directory=/home/you
+#sensei.claude.free-paths=/home/you/study
+
+# Optional: export a Markdown snapshot of a course's progress after each lesson
+#sensei.exports.english=/home/you/study/english/progress.md
+
+# Optional: PostgreSQL instead of SQLite (or use the "postgres" profile with environment variables)
+#spring.datasource.url=jdbc:postgresql://localhost:5432/sensei
+#spring.datasource.username=sensei
+#spring.datasource.password=change-me
+#spring.jpa.database-platform=

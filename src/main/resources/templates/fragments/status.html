@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="status" id="status"
+     th:attr="data-poll-url=${status.name() == 'GENERATING' or status.name() == 'CORRECTING'} ? @{/lessons/{id}/status(id=${lessonId})} : null">
+    <p class="working" th:if="${status.name() == 'GENERATING' or status.name() == 'CORRECTING'}"
+       th:text="#{lesson.working}">Working…</p>
+    <div class="card approval" th:each="a : ${approvals}">
+        <h3 th:text="#{approval.title}">The teacher wants to use a tool</h3>
+        <p><strong th:text="${a.toolName()}">Bash</strong></p>
+        <pre th:text="${a.summary()}">command</pre>
+        <form th:action="@{/approvals/{aid}(aid=${a.id()})}" method="post" class="inline">
+            <input type="hidden" name="lessonId" th:value="${lessonId}">
+            <input type="hidden" name="allow" value="true">
+            <button type="submit" th:text="#{approval.allow}">Allow</button>
+        </form>
+        <form th:action="@{/approvals/{aid}(aid=${a.id()})}" method="post" class="inline">
+            <input type="hidden" name="lessonId" th:value="${lessonId}">
+            <input type="hidden" name="allow" value="false">
+            <button type="submit" class="secondary" th:text="#{approval.deny}">Deny</button>
+        </form>
+    </div>
+</div>
+</body>
+</html>

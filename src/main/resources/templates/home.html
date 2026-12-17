@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head th:replace="~{fragments/layout :: head(#{nav.home})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="container">
+    <p class="banner" th:classappend="${mode.name() == 'FULL'} ? 'warn' : ''"
+       th:text="#{'home.mode.' + ${mode.name()}}">mode</p>
+    <h1 th:text="#{home.courses}">Your courses</h1>
+    <p th:if="${courses.isEmpty()}" th:text="#{home.empty}">No courses.</p>
+    <div class="grid">
+        <a class="card course" th:each="c : ${courses}" th:href="@{/courses/{slug}(slug=${c.slug})}">
+            <h2 th:text="${c.name}">English</h2>
+            <p class="muted" th:text="${c.description}">desc</p>
+        </a>
+    </div>
+</main>
+</body>
+</html>

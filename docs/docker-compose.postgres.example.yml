@@ -1,0 +1,16 @@
+# Optional local PostgreSQL for sensei. Copy it OUTSIDE the repository, together with a .env file
+# holding POSTGRES_PASSWORD. Bound to 127.0.0.1 only.
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sensei
+      POSTGRES_USER: sensei
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - sensei-pg:/var/lib/postgresql/data
+volumes:
+  sensei-pg:

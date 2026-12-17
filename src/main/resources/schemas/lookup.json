@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["term", "found", "definitions", "examples", "source_url"],
+  "properties": {
+    "term": {"type": "string", "maxLength": 80},
+    "found": {"type": "boolean"},
+    "definitions": {"type": "array", "maxItems": 4, "items": {"type": "string", "maxLength": 300}},
+    "examples": {"type": "array", "maxItems": 4, "items": {"type": "string", "maxLength": 300}},
+    "source_url": {"type": "string", "maxLength": 300}
+  }
+}

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head th:replace="~{fragments/layout :: head(#{login.title})}"></head>
+<body class="centered">
+<main class="card narrow">
+    <h1>先生 <span th:text="#{login.title}">Unlock sensei</span></h1>
+    <p class="muted" th:text="#{login.help}">Paste the access token.</p>
+    <p class="error" th:if="${param.error}" th:text="#{login.error}">Invalid token.</p>
+    <p class="ok" th:if="${param.logout}" th:text="#{login.logout}">Logged out.</p>
+    <form th:action="@{/login}" method="post">
+        <input type="hidden" name="username" value="learner">
+        <label for="token" th:text="#{login.token}">Access token</label>
+        <input id="token" name="token" type="password" autocomplete="current-password" required autofocus>
+        <button type="submit" th:text="#{login.submit}">Enter</button>
+    </form>
+</main>
+</body>
+</html>

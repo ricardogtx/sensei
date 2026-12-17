@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reply_markdown"],
+  "properties": {
+    "reply_markdown": {"type": "string", "minLength": 1, "maxLength": 12000},
+    "dictionary_lookups": {
+      "type": "array", "maxItems": 3,
+      "items": {"type": "string", "maxLength": 80}
+    }
+  }
+}

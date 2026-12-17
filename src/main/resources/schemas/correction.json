@@ -1,0 +1,66 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["items", "summary_markdown", "progress"],
+  "properties": {
+    "items": {
+      "type": "array", "maxItems": 40,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["position", "verdict", "feedback_markdown"],
+        "properties": {
+          "position": {"type": "integer", "minimum": 1},
+          "verdict": {"type": "string", "enum": ["CORRECT", "PARTIAL", "WRONG", "UNKNOWN"]},
+          "feedback_markdown": {"type": "string", "maxLength": 6000}
+        }
+      }
+    },
+    "summary_markdown": {"type": "string", "maxLength": 20000},
+    "progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["weak_points", "vocabulary", "target_errors"],
+      "properties": {
+        "weak_points": {
+          "type": "array", "maxItems": 20,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["title", "detail_markdown", "priority", "free_production"],
+            "properties": {
+              "title": {"type": "string", "maxLength": 200},
+              "detail_markdown": {"type": "string", "maxLength": 2000},
+              "priority": {"type": "integer", "minimum": 1, "maximum": 100},
+              "free_production": {"type": "string", "enum": ["RIGHT", "WRONG", "NOT_TESTED"]}
+            }
+          }
+        },
+        "vocabulary": {
+          "type": "array", "maxItems": 40,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["term", "meaning", "result"],
+            "properties": {
+              "term": {"type": "string", "maxLength": 200},
+              "meaning": {"type": "string", "maxLength": 500},
+              "result": {"type": "string", "enum": ["NEW", "REMEMBERED", "FORGOTTEN"]}
+            }
+          }
+        },
+        "target_errors": {
+          "type": "array", "maxItems": 20,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["wrong_form", "right_form", "rule", "priority"],
+            "properties": {
+              "wrong_form": {"type": "string", "maxLength": 300},
+              "right_form": {"type": "string", "maxLength": 300},
+              "rule": {"type": "string", "maxLength": 500},
+              "priority": {"type": "boolean"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

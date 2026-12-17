@@ -1,0 +1,71 @@
+package dev.sensei.web;
+
+import dev.sensei.course.Course;
+import dev.sensei.course.CourseRepository;
+import dev.sensei.learning.TargetErrorRepository;
+import dev.sensei.learning.VocabularyItemRepository;
+import dev.sensei.learning.WeakPointRepository;
+import dev.sensei.lesson.LessonService;
+import java.time.Clock;
+import java.time.LocalDate;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.server.ResponseStatusException;
+
+/**
+ * @author ricardogtx
+ */
+@Controller
+public class CourseController {
+
+    private final CourseRepository courses;
+    private final LessonQueries queries;
+    private final LessonService lessons;
+    private final WeakPointRepository weakPoints;
+    private final VocabularyItemRepository vocabulary;
+    private final TargetErrorRepository targetErrors;
+    private final Clock clock;
+
+    public CourseController(CourseRepository courses, LessonQueries queries, LessonService lessons,
+                            WeakPointRepository weakPoints, VocabularyItemRepository vocabulary,
+                            TargetErrorRepository targetErrors, Clock clock) {
+        this.courses = courses;
+        this.queries = queries;
+        this.lessons = lessons;
+        this.weakPoints = weakPoints;
+        this.vocabulary = vocabulary;
+        this.targetErrors = targetErrors;
+        this.clock = clock;
+    }
+
+    @GetMapping("/courses/{slug}")
+    @Transactional(readOnly = true)
+    public String course(@PathVariable String slug, Model model) {
+        Course course = find(slug);
+        LocalDate today = LocalDate.now(clock);
+        model.addAttribute("course", course);
+        model.addAttribute("lessons", queries.summaries(course.getId()));
+        model.addAttribute("weakPoints", weakPoints.findByCourseIdOrderByStatusAscPriorityAsc(course.getId()));
+        model.addAttribute("dueVocabulary",
+                vocabulary.findByCourseIdAndNextReviewLessThanEqualOrderByNextReviewAsc(course.getId(), today));
+        model.addAttribute("vocabulary", vocabulary.findByCourseIdOrderByNextReviewAscTermAsc(course.getId()));
+        model.addAttribute("targetErrors", targetErrors.findByCourseIdAndActiveTrueOrderByPriorityDescIdAsc(course.getId()));
+        return "course";
+    }
+
+    @PostMapping("/courses/{slug}/lessons")
+    public String newLesson(@PathVariable String slug) {
+        find(slug);
+        Long id = lessons.startLesson(slug);
+        return "redirect:/lessons/" + id;
+    }
+
+    private Course find(String slug) {
+        return courses.findBySlug(slug).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+}

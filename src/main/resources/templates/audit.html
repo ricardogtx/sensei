@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head th:replace="~{fragments/layout :: head(#{audit.title})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="container">
+    <h1 th:text="#{audit.title}">Audit</h1>
+    <p class="muted" th:text="#{audit.help}">help</p>
+    <table>
+        <tr><th>When</th><th>Lesson</th><th>Event</th><th>Tool</th><th>Decision</th><th>Detail</th></tr>
+        <tr th:each="e : ${events}">
+            <td class="muted" th:text="${#temporals.format(e.createdAt, 'yyyy-MM-dd HH:mm:ss')}">when</td>
+            <td><a th:if="${e.lessonId != null}" th:href="@{/lessons/{id}(id=${e.lessonId})}" th:text="'#' + ${e.lessonId}">#</a></td>
+            <td th:text="${e.kind}">kind</td>
+            <td th:text="${e.toolName}">tool</td>
+            <td th:text="${e.decision}">decision</td>
+            <td><code th:text="${e.detail}">detail</code></td>
+        </tr>
+    </table>
+</main>
+</body>
+</html>

@@ -1,0 +1,60 @@
+:root {
+  --bg: #faf8f5; --fg: #1f2328; --muted: #6b7280; --card: #ffffff; --line: #e5e1da;
+  --accent: #b4442f; --ok: #2f7d4a; --warn: #a15c07; --bad: #b42318;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #16181c; --fg: #e8e6e3; --muted: #9aa0a6; --card: #1f2227; --line: #30343a; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); line-height: 1.55; }
+a { color: var(--accent); }
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: .7rem 1.4rem;
+  border-bottom: 1px solid var(--line); background: var(--card); }
+.topbar nav { display: flex; gap: 1rem; align-items: center; }
+.brand { font-weight: 700; text-decoration: none; font-size: 1.15rem; }
+.container { max-width: 920px; margin: 0 auto; padding: 1.4rem; }
+.centered { display: grid; place-items: center; min-height: 100vh; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem 1.3rem; }
+.narrow { max-width: 420px; width: 100%; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
+.course { text-decoration: none; color: inherit; }
+.course:hover { border-color: var(--accent); }
+.muted { color: var(--muted); }
+.error { color: var(--bad); } .ok { color: var(--ok); }
+.banner { padding: .5rem .8rem; border-radius: 8px; background: #e8f3ec; color: var(--ok); font-size: .9rem; }
+.banner.warn { background: #fdf1e1; color: var(--warn); }
+label { display: block; font-weight: 600; margin: .6rem 0 .25rem; }
+input[type=text], input[type=password], textarea, select {
+  width: 100%; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--fg); font: inherit; }
+textarea { min-height: 6rem; resize: vertical; }
+button { margin-top: .8rem; padding: .55rem 1.1rem; border: 0; border-radius: 8px; background: var(--accent);
+  color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+button.link { background: none; color: var(--accent); padding: 0; margin: 0; font-weight: 400; }
+form.inline { display: inline; }
+.question { margin: 1rem 0; }
+.question .prompt p { margin: .2rem 0 .5rem; }
+.options label { font-weight: 400; display: flex; gap: .5rem; align-items: baseline; }
+.section-title { margin-top: 1.8rem; border-bottom: 1px solid var(--line); padding-bottom: .3rem; }
+.verdict { display: inline-block; font-size: .8rem; font-weight: 700; padding: .1rem .5rem; border-radius: 99px; }
+.verdict.CORRECT { background: #e3f2e8; color: var(--ok); }
+.verdict.PARTIAL { background: #fdf1e1; color: var(--warn); }
+.verdict.WRONG { background: #fde7e5; color: var(--bad); }
+.verdict.UNKNOWN { background: #eceef1; color: var(--muted); }
+.feedback { border-left: 3px solid var(--accent); padding-left: .8rem; margin-top: .5rem; }
+.message { margin: .8rem 0; }
+.message.LEARNER { border-left: 3px solid var(--muted); padding-left: .8rem; }
+.message.TEACHER { border-left: 3px solid var(--accent); padding-left: .8rem; }
+.working { display: flex; gap: .6rem; align-items: center; color: var(--muted); }
+.working::before { content: ""; width: 1rem; height: 1rem; border: 2px solid var(--line);
+  border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+pre, code { font-family: ui-monospace, "JetBrains Mono", monospace; font-size: .9em; }
+pre { background: var(--bg); border: 1px solid var(--line); padding: .7rem; border-radius: 8px; overflow-x: auto; }
+.cols { display: grid; grid-template-columns: 2fr 1fr; gap: 1.2rem; }
+@media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+.mono { font-family: ui-monospace, monospace; }

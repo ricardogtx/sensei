@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head th:replace="~{fragments/layout :: head(${lesson.title()})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="container">
+    <p class="muted"><a th:href="@{/courses/{s}(s=${lesson.courseSlug()})}" th:text="${lesson.courseName()}">English</a>
+        · #<span th:text="${lesson.number()}">1</span>
+        · <span th:text="#{'lesson.status.' + ${lesson.status().name()}}">status</span></p>
+    <h1 th:text="${lesson.title()}">Lesson</h1>
+
+    <div th:replace="~{fragments/status :: status(lessonId=${lesson.id()}, status=${lesson.status()}, approvals=${approvals})}"></div>
+
+    <div th:if="${lesson.status().name() == 'FAILED'}">
+        <form th:action="@{/lessons/{id}/retry(id=${lesson.id()})}" method="post">
+            <button type="submit" th:text="#{lesson.retry}">Retry</button>
+        </form>
+    </div>
+
+    <article class="card" th:if="${!#strings.isEmpty(lesson.introHtml())}" th:utext="${lesson.introHtml()}">intro</article>
+
+    <article class="card" th:if="${!#strings.isEmpty(lesson.summaryHtml())}">
+        <h2 th:text="#{course.progress}">Summary</h2>
+        <div th:utext="${lesson.summaryHtml()}">summary</div>
+    </article>
+
+    <form th:action="@{/lessons/{id}/answers(id=${lesson.id()})}" method="post" th:if="${!lesson.sections().isEmpty()}">
+        <p class="muted" th:if="${lesson.status().name() == 'OPEN'}" th:text="#{lesson.dontKnow}">hint</p>
+        <section th:each="s : ${lesson.sections()}">
+            <h2 class="section-title" th:if="${!#strings.isEmpty(s.title())}" th:text="${s.title()}">Section</h2>
+            <div class="question card" th:each="q : ${s.questions()}">
+                <div class="prompt"><strong th:text="${q.position()} + '.'">1.</strong> <span th:utext="${q.promptHtml()}">prompt</span></div>
+
+                <th:block th:if="${lesson.status().name() == 'OPEN'}">
+                    <div class="options" th:if="${q.type().name() == 'MULTIPLE_CHOICE'}">
+                        <label th:each="opt, it : ${q.options()}">
+                            <input type="radio" th:name="'q_' + ${q.id()}" th:value="${it.index}">
+                            <span th:text="${#strings.substring('abcdef', it.index, it.index + 1)} + ') ' + ${opt}">option</span>
+                        </label>
+                    </div>
+                    <input th:if="${q.type().name() == 'FILL_BLANK'}" type="text" th:name="'q_' + ${q.id()}"
+                           autocomplete="off" spellcheck="false">
+                    <textarea th:if="${q.type().name() == 'FREE_TEXT' or q.type().name() == 'COMMAND_OUTPUT'}"
+                              th:name="'q_' + ${q.id()}" spellcheck="false"
+                              th:classappend="${q.type().name() == 'COMMAND_OUTPUT'} ? 'mono' : ''"></textarea>
+                </th:block>
+
+                <th:block th:if="${lesson.answersVisible()}">
+                    <p><span class="muted" th:text="#{lesson.yourAnswer} + ': '">Your answer:</span>
+                        <span th:text="${#strings.isEmpty(q.responseLabel()) ? '—' : q.responseLabel()}">answer</span>
+                        <span th:if="${q.verdict() != null}" class="verdict" th:classappend="${q.verdict().name()}"
+                              th:text="#{'verdict.' + ${q.verdict().name()}}">verdict</span></p>
+                    <p th:if="${q.answerKeyLabel() != null and q.verdict() != null and q.verdict().name() != 'CORRECT'}" class="muted">
+                        ✓ <span th:text="${q.answerKeyLabel()}">key</span></p>
+                    <div class="feedback" th:if="${!#strings.isEmpty(q.feedbackHtml())}" th:utext="${q.feedbackHtml()}">feedback</div>
+                </th:block>
+            </div>
+        </section>
+        <button type="submit" th:if="${lesson.status().name() == 'OPEN'}" th:text="#{lesson.submit}">Send</button>
+    </form>
+
+    <section id="conversation" th:if="${lesson.status().name() == 'CORRECTED' or lesson.status().name() == 'CLOSED' or !lesson.messages().isEmpty()}">
+        <h2 th:text="#{lesson.ask}">Ask the teacher</h2>
+        <div class="message" th:each="m : ${lesson.messages()}" th:classappend="${m.role().name()}">
+            <div th:utext="${m.html()}">message</div>
+        </div>
+        <form th:if="${lesson.status().name() == 'CORRECTED'}" th:action="@{/lessons/{id}/messages(id=${lesson.id()})}" method="post">
+            <textarea name="text" th:placeholder="#{lesson.askPlaceholder}" required maxlength="6000"></textarea>
+            <button type="submit" th:text="#{lesson.send}">Send</button>
+        </form>
+        <form th:if="${lesson.status().name() == 'CORRECTED'}" th:action="@{/lessons/{id}/close(id=${lesson.id()})}" method="post">
+            <button type="submit" class="secondary" th:text="#{lesson.close}">Finish</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>
