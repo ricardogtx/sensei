@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
 <head th:replace="~{fragments/layout :: head(#{audit.title})}"></head>
 <body>
-<header th:replace="~{fragments/layout :: nav}"></header>
+<aside th:replace="~{fragments/layout :: nav}"></aside>
 <main class="container">
     <h1 th:text="#{audit.title}">Audit</h1>
     <p class="muted" th:text="#{audit.help}">help</p>

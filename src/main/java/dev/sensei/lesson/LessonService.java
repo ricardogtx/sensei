@@ -6,12 +6,16 @@ import dev.sensei.claude.TeacherTemplates;
 import dev.sensei.claude.TeacherTurn;
 import dev.sensei.course.Course;
 import dev.sensei.course.CourseRepository;
+import dev.sensei.learning.Activity;
 import dev.sensei.learning.ProgressService;
+import dev.sensei.learning.StudyStreak;
+import dev.sensei.lesson.TeacherProgress.Task;
 import dev.sensei.lesson.TeacherOutputs.Correction;
 import dev.sensei.lesson.TeacherOutputs.CorrectionItem;
 import dev.sensei.lesson.TeacherOutputs.LessonPlan;
 import dev.sensei.lesson.TeacherOutputs.PlannedQuestion;
 import dev.sensei.lesson.TeacherOutputs.Reply;
+import dev.sensei.lesson.TeacherOutputs.RewriteCorrection;
 import dev.sensei.sync.ProgressExporter;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -52,6 +56,8 @@ public class LessonService {
     private final ClaudeRunner claude;
     private final ProgressService progress;
     private final ProgressExporter exporter;
+    private final TeacherProgress live;
+    private final StudyStreak streak;
     private final TransactionTemplate tx;
     private final JsonMapper strictJson;
     private final Clock clock;
@@ -59,7 +65,8 @@ public class LessonService {
 
     public LessonService(CourseRepository courses, LessonRepository lessons, LessonMessageRepository messages,
                          PromptBuilder prompts, TeacherTemplates templates, ClaudeRunner claude, ProgressService progress,
-                         ProgressExporter exporter, TransactionTemplate tx, JsonMapper json, Clock clock) {
+                         ProgressExporter exporter, TeacherProgress live, StudyStreak streak, TransactionTemplate tx,
+                         JsonMapper json, Clock clock) {
         this.courses = courses;
         this.lessons = lessons;
         this.messages = messages;
@@ -68,6 +75,8 @@ public class LessonService {
         this.claude = claude;
         this.progress = progress;
         this.exporter = exporter;
+        this.live = live;
+        this.streak = streak;
         this.tx = tx;
         this.strictJson = json.rebuild().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
         this.clock = clock;
@@ -92,7 +101,8 @@ public class LessonService {
     void generate(Long lessonId, String prompt) {
         String session = tx.execute(s -> lessons.findById(lessonId).orElseThrow().getClaudeSessionId());
         try {
-            JsonNode out = claude.teacher(new TeacherTurn(lessonId, session, false, prompt, templates.schema("lesson"))).output();
+            JsonNode out = claude.teacher(new TeacherTurn(lessonId, session, false, prompt, templates.schema("lesson")),
+                    live.track(lessonId, Task.GENERATING, 0)).output();
             LessonPlan plan = strictJson.treeToValue(out, LessonPlan.class);
             validate(plan);
             tx.executeWithoutResult(s -> {
@@ -107,6 +117,8 @@ public class LessonService {
             });
         } catch (RuntimeException e) {
             fail(lessonId, "generation", e);
+        } finally {
+            live.clear(lessonId);
         }
     }
 
@@ -152,15 +164,22 @@ public class LessonService {
                 latest.put(q, a);
             }
             lesson.changeStatus(LessonStatus.CORRECTING);
+            streak.record(lesson.getCourse(), Activity.Kind.LESSON);
             return prompts.correction(lesson, latest, today());
         });
         worker.submit(() -> correct(lessonId, prompt));
     }
 
     void correct(Long lessonId, String prompt) {
-        String session = tx.execute(s -> lessons.findById(lessonId).orElseThrow().getClaudeSessionId());
+        record Ctx(String session, int total) {
+        }
+        Ctx ctx = tx.execute(s -> {
+            Lesson l = lessons.findById(lessonId).orElseThrow();
+            return new Ctx(l.getClaudeSessionId(), l.getQuestions().size());
+        });
         try {
-            JsonNode out = claude.teacher(new TeacherTurn(lessonId, session, true, prompt, templates.schema("correction"))).output();
+            JsonNode out = claude.teacher(new TeacherTurn(lessonId, ctx.session(), true, prompt, templates.schema("correction")),
+                    live.track(lessonId, Task.CORRECTING, ctx.total())).output();
             Correction c = strictJson.treeToValue(out, Correction.class);
             tx.executeWithoutResult(s -> {
                 Lesson lesson = lessons.findById(lessonId).orElseThrow();
@@ -185,6 +204,79 @@ public class LessonService {
             exporter.exportQuietly(lessonId);
         } catch (RuntimeException e) {
             fail(lessonId, "correction", e);
+        } finally {
+            live.clear(lessonId);
+        }
+    }
+
+    // ---------------------------------------------------------------- rewrites
+
+    /** New attempts for questions that were not right; the teacher corrects only those, in a short session. */
+    public void submitRewrites(Long lessonId, Map<Long, String> responses) {
+        record Job(String prompt, int total) {
+        }
+        Job job = tx.execute(s -> {
+            Lesson lesson = lessons.findById(lessonId).orElseThrow();
+            if (lesson.getStatus() != LessonStatus.CORRECTED) {
+                throw new IllegalStateException("Rewrites are only possible after the correction");
+            }
+            List<Question> rewritten = new ArrayList<>();
+            for (Question q : lesson.getQuestions()) {
+                String text = clip(responses.getOrDefault(q.getId(), ""), MAX_ANSWER_LENGTH);
+                Answer last = q.latestAnswer();
+                if (text.isBlank() || last == null || last.getVerdict() == Verdict.CORRECT) {
+                    continue;
+                }
+                Answer a = q.addAnswer(text);
+                if (q.getType().isObjective()) {
+                    a.grade(ObjectiveGrader.grade(q.getType(), q.getAnswerKey(), text), null);
+                }
+                rewritten.add(q);
+            }
+            if (rewritten.isEmpty()) {
+                return null;
+            }
+            lesson.changeStatus(LessonStatus.CORRECTING);
+            streak.record(lesson.getCourse(), Activity.Kind.REWRITE);
+            return new Job(prompts.rewrites(lesson, rewritten), rewritten.size());
+        });
+        if (job != null) {
+            worker.submit(() -> correctRewrites(lessonId, job.prompt(), job.total()));
+        }
+    }
+
+    void correctRewrites(Long lessonId, String prompt, int total) {
+        try {
+            JsonNode out = claude.teacher(new TeacherTurn(lessonId, ClaudeRunner.newSessionId(), false, prompt,
+                    templates.schema("rewrites")), live.track(lessonId, Task.REWRITES, total)).output();
+            RewriteCorrection c = strictJson.treeToValue(out, RewriteCorrection.class);
+            tx.executeWithoutResult(s -> {
+                Lesson lesson = lessons.findById(lessonId).orElseThrow();
+                Map<Integer, CorrectionItem> byPos = new LinkedHashMap<>();
+                for (CorrectionItem i : c.items()) {
+                    byPos.put(i.position(), i);
+                }
+                for (Question q : lesson.getQuestions()) {
+                    Answer a = q.latestAnswer();
+                    CorrectionItem item = byPos.get(q.getPosition());
+                    if (a == null || item == null || a.getCorrectedAt() != null && a.getFeedbackMarkdown() != null) {
+                        continue;
+                    }
+                    Verdict v = q.getType().isObjective() && a.getVerdict() != null ? a.getVerdict() : item.verdict();
+                    a.grade(v, item.feedbackMarkdown());
+                }
+                lesson.changeStatus(LessonStatus.CORRECTED);
+            });
+            exporter.exportQuietly(lessonId);
+        } catch (RuntimeException e) {
+            log.warn("Rewrite correction failed for lesson {}: {}", lessonId, e.getMessage());
+            tx.executeWithoutResult(s -> {
+                Lesson lesson = lessons.findById(lessonId).orElseThrow();
+                messages.save(new LessonMessage(lesson, MessageRole.SYSTEM, "⚠️ " + safeMessage(e)));
+                lesson.changeStatus(LessonStatus.CORRECTED);
+            });
+        } finally {
+            live.clear(lessonId);
         }
     }
 
@@ -200,8 +292,10 @@ public class LessonService {
             if (lesson.getStatus() != LessonStatus.CORRECTED && lesson.getStatus() != LessonStatus.OPEN) {
                 throw new IllegalStateException("The teacher is busy with this lesson");
             }
+            List<LessonMessage> history = messages.findByLessonIdOrderByCreatedAtAsc(lessonId);
             messages.save(new LessonMessage(lesson, MessageRole.LEARNER, clipped));
-            return prompts.reply(lesson, clipped);
+            streak.record(lesson.getCourse(), Activity.Kind.MESSAGE);
+            return prompts.reply(lesson, history, clipped);
         });
         LessonStatus previous = tx.execute(s -> {
             Lesson l = lessons.findById(lessonId).orElseThrow();
@@ -213,9 +307,11 @@ public class LessonService {
     }
 
     void reply(Long lessonId, String prompt, LessonStatus previous) {
-        String session = tx.execute(s -> lessons.findById(lessonId).orElseThrow().getClaudeSessionId());
+        // Fresh short session per message (cheaper than resuming the whole lesson session).
+        String session = ClaudeRunner.newSessionId();
         try {
-            JsonNode out = claude.teacher(new TeacherTurn(lessonId, session, true, prompt, templates.schema("reply"))).output();
+            JsonNode out = claude.teacher(new TeacherTurn(lessonId, session, false, prompt, templates.schema("reply")),
+                    live.track(lessonId, Task.REPLYING, 0)).output();
             Reply r = strictJson.treeToValue(out, Reply.class);
             if (r.dictionaryLookups() != null && !r.dictionaryLookups().isEmpty()) {
                 List<String> results = new ArrayList<>();
@@ -227,7 +323,8 @@ public class LessonService {
                     }
                 }
                 JsonNode second = claude.teacher(new TeacherTurn(lessonId, session, true,
-                        prompts.lookupResults(results), templates.schema("reply"))).output();
+                        prompts.lookupResults(results), templates.schema("reply")),
+                        live.track(lessonId, Task.REPLYING, 0)).output();
                 r = strictJson.treeToValue(second, Reply.class);
             }
             String replyText = r.replyMarkdown();
@@ -243,6 +340,8 @@ public class LessonService {
                 messages.save(new LessonMessage(lesson, MessageRole.SYSTEM, "⚠️ " + safeMessage(e)));
                 lesson.changeStatus(previous);
             });
+        } finally {
+            live.clear(lessonId);
         }
     }
 

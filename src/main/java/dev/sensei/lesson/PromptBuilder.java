@@ -94,14 +94,86 @@ public class PromptBuilder {
                 + fence("lesson_and_answers", sb.toString()) + "\n\n" + learnerContext(lesson.getCourse(), today);
     }
 
-    public String reply(Lesson lesson, String learnerMessage) {
-        return "## Task\nThe learner wrote a message during the lesson \"" + lesson.getTitle() + "\". It may be a "
+    /**
+     * A reply runs in a fresh, short session: the teacher gets its instructions, a compact record of the
+     * lesson and the conversation so far, instead of resuming the long generation/correction session.
+     */
+    public String reply(Lesson lesson, List<LessonMessage> history, String learnerMessage) {
+        return templates.load(lesson.getCourse().getTeacherSkill()) + "\n\n"
+                + "## Task\nThe learner wrote a message during the lesson \"" + lesson.getTitle() + "\". It may be a "
                 + "question, a rewrite of a corrected sentence, or new sentences to check. Answer as the teacher "
                 + "(correct every mistake; if a rewrite is still wrong, ask for another attempt). If you truly need a "
                 + "dictionary to answer about word usage, list up to 3 terms in dictionary_lookups; the platform will "
                 + "look them up and send the results. UI language: " + properties.locale().toLanguageTag() + ".\n\n"
                 + FORMATTING + "\n"
+                + fence("lesson_record", lessonRecord(lesson)) + "\n\n"
+                + fence("conversation_so_far", conversation(history)) + "\n\n"
                 + fence("learner_message", learnerMessage);
+    }
+
+    /** Correction of rewrites: the learner tried again the questions that were not right. */
+    public String rewrites(Lesson lesson, List<Question> rewritten) {
+        StringBuilder sb = new StringBuilder();
+        for (Question q : rewritten) {
+            sb.append("### Question ").append(q.getPosition()).append(" [").append(q.getType()).append("]\n")
+                    .append(q.getPromptMarkdown()).append("\n");
+            if (q.getAnswerKey() != null) {
+                sb.append("Answer key: ").append(q.getAnswerKey()).append("\n");
+            }
+            for (Answer a : q.getAnswers()) {
+                sb.append("Attempt ").append(a.getAttempt()).append(": ").append(a.getResponseText()).append("\n");
+                if (a.getVerdict() != null) {
+                    sb.append("  verdict: ").append(a.getVerdict()).append("\n");
+                }
+            }
+            sb.append("\n");
+        }
+        return templates.load(lesson.getCourse().getTeacherSkill()) + "\n\n"
+                + "## Task\nThe learner rewrote the answers below after your correction (the last attempt of each "
+                + "question is the rewrite). For every question give a verdict for the LAST attempt and a short "
+                + "feedback_markdown: what is now right, what is still wrong (original → corrected → rule). If it is "
+                + "still wrong, say so plainly and ask for another try; do not repeat the whole previous explanation. "
+                + "Objective questions already have an automatic verdict: keep it. UI language: "
+                + properties.locale().toLanguageTag() + ".\n\n" + FORMATTING + "\n"
+                + fence("rewrites", sb.toString());
+    }
+
+    static String lessonRecord(Lesson lesson) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Title: ").append(lesson.getTitle()).append("\nTopic: ").append(nullToEmpty(lesson.getTopic()))
+                .append("\n\nExplanation given:\n").append(truncate(nullToEmpty(lesson.getIntroMarkdown()), 4000))
+                .append("\n\n");
+        for (Question q : lesson.getQuestions()) {
+            sb.append("### Question ").append(q.getPosition()).append(" [").append(q.getType()).append("]\n")
+                    .append(truncate(q.getPromptMarkdown(), 1500)).append("\n");
+            Answer a = q.latestAnswer();
+            if (a != null) {
+                sb.append("Learner answer (attempt ").append(a.getAttempt()).append("): ")
+                        .append(truncate(a.getResponseText(), 1500)).append("\n");
+                if (a.getVerdict() != null) {
+                    sb.append("Verdict: ").append(a.getVerdict()).append("\n");
+                }
+                if (a.getFeedbackMarkdown() != null) {
+                    sb.append("Your feedback: ").append(truncate(a.getFeedbackMarkdown(), 1200)).append("\n");
+                }
+            }
+            sb.append("\n");
+        }
+        if (lesson.getSummaryMarkdown() != null) {
+            sb.append("Summary you wrote:\n").append(truncate(lesson.getSummaryMarkdown(), 3000)).append("\n");
+        }
+        return sb.toString();
+    }
+
+    static String conversation(List<LessonMessage> history) {
+        if (history.isEmpty()) {
+            return "(no messages yet)";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (LessonMessage m : history) {
+            sb.append(m.getRole()).append(": ").append(truncate(m.getContentMarkdown(), 3000)).append("\n\n");
+        }
+        return sb.toString();
     }
 
     public String lookupResults(List<String> results) {
@@ -145,7 +217,7 @@ public class PromptBuilder {
         return s == null ? "" : s;
     }
 
-    private static String truncate(String s, int max) {
+    static String truncate(String s, int max) {
         return s.length() <= max ? s : s.substring(0, max) + "…";
     }
 }

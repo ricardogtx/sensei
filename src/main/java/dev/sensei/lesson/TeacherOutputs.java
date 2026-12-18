@@ -35,6 +35,9 @@ public final class TeacherOutputs {
             ProgressUpdate progress) {
     }
 
+    public record RewriteCorrection(List<CorrectionItem> items) {
+    }
+
     public record CorrectionItem(int position, Verdict verdict, @JsonProperty("feedback_markdown") String feedbackMarkdown) {
     }
 

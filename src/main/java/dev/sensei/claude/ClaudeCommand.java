@@ -71,6 +71,7 @@ public class ClaudeCommand {
 
     public List<String> teacher(TeacherTurn turn) {
         List<String> cmd = base(turn.schema());
+        cmd.add("--include-partial-messages");
         if (turn.resume()) {
             cmd.addAll(List.of("--resume", turn.sessionId()));
         } else {

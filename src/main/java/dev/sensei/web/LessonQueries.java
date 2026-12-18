@@ -7,10 +7,14 @@ import dev.sensei.lesson.LessonRepository;
 import dev.sensei.lesson.LessonStatus;
 import dev.sensei.lesson.Question;
 import dev.sensei.lesson.QuestionType;
+import dev.sensei.lesson.TeacherProgress;
+import dev.sensei.lesson.Verdict;
 import dev.sensei.render.MarkdownRenderer;
+import dev.sensei.web.Views.Attempt;
 import dev.sensei.web.Views.LessonPage;
 import dev.sensei.web.Views.LessonSummary;
 import dev.sensei.web.Views.Message;
+import dev.sensei.web.Views.Progress;
 import dev.sensei.web.Views.QuestionView;
 import dev.sensei.web.Views.Section;
 import java.util.ArrayList;
@@ -18,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
@@ -48,7 +53,8 @@ public class LessonQueries {
     @Transactional(readOnly = true)
     public List<LessonSummary> summaries(Long courseId) {
         return lessons.findByCourseIdOrderByNumberDesc(courseId).stream()
-                .map(l -> new LessonSummary(l.getId(), l.getNumber(), l.getTitle(), l.getStatus(), l.getCreatedAt()))
+                .map(l -> new LessonSummary(l.getId(), l.getNumber(), l.getTitle(), l.getStatus(), l.getCreatedAt(),
+                        Dashboard.firstAttemptScore(l)))
                 .toList();
     }
 
@@ -92,9 +98,28 @@ public class LessonQueries {
         } else if (answered && q.getAnswerKey() != null && !q.getAnswerKey().isBlank()) {
             keyLabel = q.getAnswerKey().replace("|", " / ");
         }
+        List<Attempt> previous = new ArrayList<>();
+        for (Answer p : q.getAnswers()) {
+            if (p != a) {
+                String label = q.getType() == QuestionType.MULTIPLE_CHOICE ? optionLabel(options, p.getResponseText())
+                        : p.getResponseText();
+                previous.add(new Attempt(p.getAttempt(), label, p.getVerdict(),
+                        markdown.toSafeHtml(teacherMarks(p.getFeedbackMarkdown()))));
+            }
+        }
+        boolean canRewrite = q.getLesson().getStatus() == LessonStatus.CORRECTED && a != null
+                && a.getVerdict() != null && a.getVerdict() != Verdict.CORRECT;
         return new QuestionView(q.getId(), q.getPosition(), q.getType(), markdown.toSafeHtml(q.getPromptMarkdown()),
                 options, response, responseLabel, a == null ? null : a.getVerdict(),
-                a == null ? "" : markdown.toSafeHtml(teacherMarks(a.getFeedbackMarkdown())), keyLabel, q.getAnswers().size());
+                a == null ? "" : markdown.toSafeHtml(teacherMarks(a.getFeedbackMarkdown())), keyLabel, q.getAnswers().size(),
+                previous, canRewrite);
+    }
+
+    /** Live progress of the teacher, with the text being written passed through the sanitizer. */
+    public Optional<Progress> progress(Long lessonId, TeacherProgress live) {
+        return live.view(lessonId).map(v -> new Progress(v.task(), v.writing(), v.done(), v.total(), v.percent(),
+                v.currentPosition(), v.previewMarkdown() == null ? null
+                        : markdown.toSafeHtml(teacherMarks(PromptPreview.tail(v.previewMarkdown(), 3000)))));
     }
 
     private static String optionLabel(List<String> options, String index) {

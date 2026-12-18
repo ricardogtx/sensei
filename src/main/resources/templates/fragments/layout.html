@@ -12,15 +12,23 @@
     <script th:src="@{/js/app.js}" defer></script>
 </head>
 <body>
-<header th:fragment="nav" class="topbar">
-    <a class="brand" th:href="@{/}">先生 <span th:text="#{app.name}">sensei</span></a>
-    <nav>
-        <a th:href="@{/}" th:text="#{nav.home}">Courses</a>
-        <a th:href="@{/audit}" th:text="#{nav.audit}">Audit</a>
-        <form th:action="@{/logout}" method="post" class="inline">
-            <button type="submit" class="link" th:text="#{nav.logout}">Log out</button>
+<aside th:fragment="nav" class="sidebar">
+    <a class="brand" th:href="@{/}"><span class="kanji">先生</span> <span th:text="#{app.name}">sensei</span></a>
+    <a class="side-link" th:href="@{/}" th:classappend="${currentPath == '/'} ? 'active' : ''">
+        <span class="avatar emoji" aria-hidden="true">🏠</span><span th:text="#{nav.dashboard}">Home</span></a>
+    <div class="side-label" th:text="#{nav.home}">Courses</div>
+    <a class="side-link" th:each="c : ${navCourses}" th:href="@{/courses/{s}(s=${c.slug})}"
+       th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/courses/' + c.slug)} ? 'active' : ''">
+        <span class="avatar" th:text="${#strings.toUpperCase(#strings.substring(c.name, 0, 1))}">E</span>
+        <span th:text="${c.name}">English</span></a>
+    <div class="side-bottom">
+        <a class="side-link" th:href="@{/audit}" th:classappend="${currentPath == '/audit'} ? 'active' : ''">
+            <span class="avatar emoji" aria-hidden="true">🛡️</span><span th:text="#{nav.audit}">Audit</span></a>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="side-link"><span class="avatar emoji" aria-hidden="true">🚪</span>
+                <span th:text="#{nav.logout}">Log out</span></button>
         </form>
-    </nav>
-</header>
+    </div>
+</aside>
 </body>
 </html>

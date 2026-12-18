@@ -3,8 +3,29 @@
 <body>
 <div th:fragment="status" id="status"
      th:attr="data-poll-url=${status.name() == 'GENERATING' or status.name() == 'CORRECTING'} ? @{/lessons/{id}/status(id=${lessonId})} : null">
-    <p class="working" th:if="${status.name() == 'GENERATING' or status.name() == 'CORRECTING'}"
-       th:text="#{lesson.working}">Working…</p>
+    <div class="card live" th:if="${status.name() == 'GENERATING' or status.name() == 'CORRECTING'}">
+        <th:block th:if="${progress == null}">
+            <p class="working" th:text="#{lesson.working}">Working…</p>
+        </th:block>
+        <th:block th:if="${progress != null}">
+            <div class="title" th:if="${!progress.writing()}">
+                <span class="spinner"></span><span th:text="#{live.thinking}">The teacher is thinking…</span>
+            </div>
+            <th:block th:if="${progress.writing()}">
+                <div class="title" th:switch="${progress.task().name()}">
+                    <span class="spinner"></span>
+                    <span th:case="'GENERATING'" th:text="#{live.generating(${progress.done()})}">Building the lesson</span>
+                    <span th:case="'REPLYING'" th:text="#{live.replying}">Writing</span>
+                    <span th:case="*" th:text="${progress.currentPosition() > 0} ? #{live.correcting(${progress.done()}, ${progress.total()}, ${progress.currentPosition()})} : #{live.correctingStart}">Correcting</span>
+                </div>
+                <div class="progress" th:if="${progress.total() > 0}">
+                    <div th:classappend="'w-' + ${progress.percent() / 5 * 5}"></div>
+                </div>
+                <div class="progress indeterminate" th:if="${progress.total() == 0}"><div></div></div>
+                <div class="preview" th:if="${progress.previewHtml() != null}" th:utext="${progress.previewHtml()}">…</div>
+            </th:block>
+        </th:block>
+    </div>
     <div class="card approval" th:each="a : ${approvals}">
         <h3 th:text="#{approval.title}">The teacher wants to use a tool</h3>
         <p><strong th:text="${a.toolName()}">Bash</strong></p>

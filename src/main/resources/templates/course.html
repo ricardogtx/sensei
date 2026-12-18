@@ -2,54 +2,67 @@
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
 <head th:replace="~{fragments/layout :: head(${course.name})}"></head>
 <body>
-<header th:replace="~{fragments/layout :: nav}"></header>
+<aside th:replace="~{fragments/layout :: nav}"></aside>
 <main class="container">
-    <h1 th:text="${course.name}">English</h1>
-    <form th:action="@{/courses/{s}/lessons(s=${course.slug})}" method="post">
-        <button type="submit" th:text="#{course.new}">New lesson</button>
-    </form>
+    <div class="spread">
+        <div>
+            <h1 th:text="${course.name}">English</h1>
+            <p class="muted" th:text="${course.description}">desc</p>
+        </div>
+        <div class="row">
+            <a class="button ghost" th:if="${!dueVocabulary.isEmpty()}" th:href="@{/courses/{s}/review(s=${course.slug})}"
+               th:text="#{home.review(${dueVocabulary.size()})}">Review</a>
+            <form th:action="@{/courses/{s}/lessons(s=${course.slug})}" method="post" class="inline">
+                <button type="submit" th:text="#{course.new}">New lesson</button>
+            </form>
+        </div>
+    </div>
+
     <div class="cols">
         <section>
             <h2 th:text="#{course.lessons}">Lessons</h2>
             <p th:if="${lessons.isEmpty()}" class="muted" th:text="#{course.noLessons}">None</p>
-            <table th:unless="${lessons.isEmpty()}">
-                <tr th:each="l : ${lessons}">
-                    <td th:text="'#' + ${l.number()}">#1</td>
-                    <td><a th:href="@{/lessons/{id}(id=${l.id()})}" th:text="${l.title()}">title</a></td>
-                    <td class="muted" th:text="#{'lesson.status.' + ${l.status().name()}}">status</td>
-                    <td class="muted" th:text="${#temporals.format(l.createdAt(), 'yyyy-MM-dd')}">date</td>
-                </tr>
-            </table>
+            <div class="lesson-list">
+                <a class="card lesson-row" th:each="l : ${lessons}" th:href="@{/lessons/{id}(id=${l.id()})}">
+                    <span class="n" th:text="'#' + ${l.number()}">#1</span>
+                    <span th:text="${l.title()}">title</span>
+                    <span class="score" th:if="${l.score() != null}"
+                          th:classappend="${l.score() >= 80} ? 'good' : (${l.score() >= 50} ? 'mid' : 'low')"
+                          th:text="${l.score()} + '%'">80%</span>
+                    <span class="pill" th:classappend="${l.status().name()}"
+                          th:text="#{'lesson.status.' + ${l.status().name()}}">status</span>
+                </a>
+            </div>
 
             <h2 th:text="#{course.targetErrors}">Cheat sheet</h2>
             <table>
                 <tr th:each="t : ${targetErrors}">
-                    <td><span th:if="${t.priority}">🎯 </span><del th:text="${t.wrongForm}">wrong</del></td>
+                    <td><span th:if="${t.priority}" class="emoji">🎯 </span><del th:text="${t.wrongForm}">wrong</del></td>
                     <td><strong th:text="${t.rightForm}">right</strong></td>
                     <td class="muted" th:text="${t.rule}">rule</td>
                 </tr>
             </table>
         </section>
         <aside>
-            <h2 th:text="#{course.dueToday}">Due today</h2>
-            <ul>
-                <li th:each="v : ${dueVocabulary}"><strong th:text="${v.term}">term</strong> — <span th:text="${v.meaning}">meaning</span></li>
-            </ul>
-            <h2 th:text="#{course.weakPoints}">Weak points</h2>
-            <ul>
-                <li th:each="w : ${weakPoints}">
-                    <span th:text="${w.title}">title</span>
-                    <span class="verdict" th:classappend="${w.status.name() == 'MASTERED'} ? 'CORRECT' : 'PARTIAL'"
-                          th:text="${w.status.name() == 'MASTERED'} ? '✓' : ${w.streak} + '/2'">0/2</span>
-                </li>
-            </ul>
-            <h2 th:text="#{course.vocabulary}">Vocabulary</h2>
-            <p class="muted small" th:if="${!vocabularyByDate.isEmpty()}" th:text="#{course.vocabularyHint}">hint</p>
-            <div class="vocab-group" th:each="e : ${vocabularyByDate}">
-                <h3 th:text="${#temporals.format(e.key, 'd MMM')} + ' · ' + ${e.value.size()}">18 Dec · 3</h3>
-                <ul class="chips">
-                    <li th:each="v : ${e.value}" th:title="${v.meaning}" th:text="${v.term}" tabindex="0">term</li>
+            <div class="card">
+                <h2 th:text="#{course.weakPoints}">Weak points</h2>
+                <ul class="weak">
+                    <li th:each="w : ${weakPoints}">
+                        <span th:text="${w.title}">title</span>
+                        <span class="verdict" th:classappend="${w.status.name() == 'MASTERED'} ? 'CORRECT' : 'PARTIAL'"
+                              th:text="${w.status.name() == 'MASTERED'} ? '✓' : ${w.streak} + '/2'">0/2</span>
+                    </li>
                 </ul>
+            </div>
+            <div class="card" th:if="${!vocabularyByDate.isEmpty()}">
+                <h2 th:text="#{course.vocabulary}">Vocabulary</h2>
+                <p class="muted small" th:text="#{course.vocabularyHint}">hint</p>
+                <div class="vocab-group" th:each="e : ${vocabularyByDate}">
+                    <h3 th:text="${#temporals.format(e.key, 'd MMM')} + ' · ' + ${e.value.size()}">18 Dec · 3</h3>
+                    <ul class="chips">
+                        <li th:each="v : ${e.value}" th:title="${v.meaning}" th:text="${v.term}" tabindex="0">term</li>
+                    </ul>
+                </div>
             </div>
         </aside>
     </div>

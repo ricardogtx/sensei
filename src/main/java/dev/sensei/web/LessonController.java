@@ -24,8 +24,11 @@ public class LessonController {
     private final LessonQueries queries;
     private final LessonService lessons;
     private final PermissionGate gate;
+    private final dev.sensei.lesson.TeacherProgress live;
 
-    public LessonController(LessonQueries queries, LessonService lessons, PermissionGate gate) {
+    public LessonController(LessonQueries queries, LessonService lessons, PermissionGate gate,
+                            dev.sensei.lesson.TeacherProgress live) {
+        this.live = live;
         this.queries = queries;
         this.lessons = lessons;
         this.gate = gate;
@@ -34,6 +37,7 @@ public class LessonController {
     @GetMapping("/lessons/{id}")
     public String lesson(@PathVariable Long id, Model model) {
         model.addAttribute("lesson", queries.page(id));
+        model.addAttribute("progress", queries.progress(id, live).orElse(null));
         model.addAttribute("approvals", gate.pendingFor(id));
         return "lesson";
     }
@@ -43,20 +47,31 @@ public class LessonController {
     public String status(@PathVariable Long id, Model model) {
         model.addAttribute("lessonId", id);
         model.addAttribute("status", queries.status(id));
+        model.addAttribute("progress", queries.progress(id, live).orElse(null));
         model.addAttribute("approvals", gate.pendingFor(id));
         return "fragments/status :: status";
     }
 
     @PostMapping("/lessons/{id}/answers")
     public String answers(@PathVariable Long id, @RequestParam Map<String, String> form) {
+        lessons.submitAnswers(id, responses(form));
+        return "redirect:/lessons/" + id;
+    }
+
+    @PostMapping("/lessons/{id}/rewrites")
+    public String rewrites(@PathVariable Long id, @RequestParam Map<String, String> form) {
+        lessons.submitRewrites(id, responses(form));
+        return "redirect:/lessons/" + id;
+    }
+
+    private static Map<Long, String> responses(Map<String, String> form) {
         Map<Long, String> responses = new HashMap<>();
         form.forEach((k, v) -> {
             if (k.matches("q_\\d{1,12}")) {
                 responses.put(Long.valueOf(k.substring(2)), v);
             }
         });
-        lessons.submitAnswers(id, responses);
-        return "redirect:/lessons/" + id;
+        return responses;
     }
 
     @PostMapping("/lessons/{id}/messages")

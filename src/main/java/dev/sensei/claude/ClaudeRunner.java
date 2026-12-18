@@ -57,10 +57,14 @@ public class ClaudeRunner {
     }
 
     public TeacherReply teacher(TeacherTurn turn) {
+        return teacher(turn, TeacherListener.NONE);
+    }
+
+    public TeacherReply teacher(TeacherTurn turn, TeacherListener listener) {
         audit.record(turn.lessonId(), Kind.SESSION_START, null,
                 (turn.resume() ? "resume " : "start ") + properties.mode() + " session", null);
         JsonNode output = run(command.teacher(turn), command.workingDirectory(), turn.prompt(), turn.lessonId(),
-                this::teacherPermission);
+                this::teacherPermission, listener);
         return new TeacherReply(turn.sessionId(), output);
     }
 
@@ -72,7 +76,7 @@ public class ClaudeRunner {
             boolean allowed = "WebFetch".equals(tool) && isAllowedDictionaryUrl(url);
             audit.record(lessonId, Kind.LOOKUP, tool, url, allowed ? Decision.ALLOWED : Decision.BLOCKED);
             return allowed;
-        });
+        }, TeacherListener.NONE);
     }
 
     boolean isAllowedDictionaryUrl(String url) {
@@ -122,7 +126,8 @@ public class ClaudeRunner {
         return input.toString();
     }
 
-    private JsonNode run(List<String> cmd, Path cwd, String prompt, Long lessonId, Function<JsonNode, Boolean> permission) {
+    private JsonNode run(List<String> cmd, Path cwd, String prompt, Long lessonId, Function<JsonNode, Boolean> permission,
+                         TeacherListener listener) {
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(cwd.toFile());
         pb.redirectErrorStream(false);
         pb.redirectError(ProcessBuilder.Redirect.DISCARD);
@@ -152,6 +157,7 @@ public class ClaudeRunner {
             send(in, Map.of("type", "user", "message", Map.of("role", "user", "content", prompt)));
 
             String line;
+            StringBuilder partial = new StringBuilder();
             while ((line = out.readLine()) != null) {
                 JsonNode msg;
                 try {
@@ -160,7 +166,9 @@ public class ClaudeRunner {
                     continue;
                 }
                 String type = msg.path("type").asString("");
-                if ("control_request".equals(type)) {
+                if ("stream_event".equals(type)) {
+                    onStreamEvent(msg.path("event"), partial, listener);
+                } else if ("control_request".equals(type)) {
                     handleControl(in, msg, lessonId, permission);
                 } else if ("result".equals(type)) {
                     return finish(msg, lessonId);
@@ -172,6 +180,33 @@ public class ClaudeRunner {
         } finally {
             process.destroy();
             watchdog.interrupt();
+        }
+    }
+
+    /** Forwards progress of the StructuredOutput tool call; anything else in the stream is ignored. */
+    static void onStreamEvent(JsonNode event, StringBuilder partial, TeacherListener listener) {
+        try {
+            switch (event.path("type").asString("")) {
+                case "content_block_start" -> {
+                    JsonNode block = event.path("content_block");
+                    if ("thinking".equals(block.path("type").asString(""))) {
+                        listener.onThinking();
+                    } else if ("tool_use".equals(block.path("type").asString(""))) {
+                        partial.setLength(0);
+                    }
+                }
+                case "content_block_delta" -> {
+                    JsonNode delta = event.path("delta");
+                    if ("input_json_delta".equals(delta.path("type").asString(""))) {
+                        partial.append(delta.path("partial_json").asString(""));
+                        listener.onOutput(partial.toString());
+                    }
+                }
+                default -> { }
+            }
+        } catch (RuntimeException e) {
+            // Progress is cosmetic: never let it break the turn.
+            log.debug("Ignoring progress update: {}", e.getMessage());
         }
     }
 

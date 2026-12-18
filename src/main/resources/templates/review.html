@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head th:replace="~{fragments/layout :: head(#{review.title})}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: nav}"></aside>
+<main class="container focus">
+    <p class="crumbs muted"><a class="back" th:href="@{/courses/{s}(s=${course.slug})}"
+          th:title="#{nav.backTo(${course.name})}"><span aria-hidden="true">←</span>
+        <span th:text="${course.name}">English</span></a></p>
+    <div class="spread">
+        <h1 th:text="#{review.title}">Review</h1>
+        <span class="pill" th:text="#{review.counter(${remaining}, ${done})}">5 left</span>
+    </div>
+
+    <div class="card flashcard" th:if="${card != null}">
+        <p class="muted small" th:text="#{review.prompt}">Do you remember?</p>
+        <div class="term" th:text="${card.term}">term</div>
+        <details>
+            <summary th:text="#{review.show}">Show meaning</summary>
+            <p class="meaning" th:text="${card.meaning}">meaning</p>
+            <p class="muted small" th:text="#{review.useIt}">Say a sentence with it.</p>
+            <div class="answers">
+                <form th:action="@{/courses/{s}/review/{id}(s=${course.slug}, id=${card.id})}" method="post" class="inline">
+                    <input type="hidden" name="remembered" value="false">
+                    <input type="hidden" name="done" th:value="${done}">
+                    <button type="submit" class="secondary"><span class="emoji">❌</span> <span th:text="#{review.forgot}">Forgot</span></button>
+                </form>
+                <form th:action="@{/courses/{s}/review/{id}(s=${course.slug}, id=${card.id})}" method="post" class="inline">
+                    <input type="hidden" name="remembered" value="true">
+                    <input type="hidden" name="done" th:value="${done}">
+                    <button type="submit"><span class="emoji">✅</span> <span th:text="#{review.remembered}">Remembered</span></button>
+                </form>
+            </div>
+        </details>
+    </div>
+
+    <div class="card flashcard" th:if="${card == null}">
+        <div class="term"><span class="emoji">🎉</span></div>
+        <p th:text="#{review.allDone}">All reviewed for today.</p>
+        <a class="button" th:href="@{/}" th:text="#{review.back}">Back</a>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="answerInput(q)">
+    <div class="options" th:if="${q.type().name() == 'MULTIPLE_CHOICE'}">
+        <label th:each="opt, it : ${q.options()}">
+            <input type="radio" th:name="'q_' + ${q.id()}" th:value="${it.index}">
+            <span th:text="${#strings.substring('abcdef', it.index, it.index + 1)} + ') ' + ${opt}">option</span>
+        </label>
+    </div>
+    <input th:if="${q.type().name() == 'FILL_BLANK' and (lesson.status().name() != 'OPEN' or !q.hasInlineGap())}"
+           type="text" th:id="'q_' + ${q.id()}" th:name="'q_' + ${q.id()}" autocomplete="off" spellcheck="false">
+    <textarea th:if="${q.type().name() == 'FREE_TEXT' or q.type().name() == 'COMMAND_OUTPUT'}"
+              th:id="'q_' + ${q.id()}" th:name="'q_' + ${q.id()}" spellcheck="false"
+              th:classappend="${q.type().name() == 'COMMAND_OUTPUT'} ? 'mono' : ''"></textarea>
+</th:block>
+</body>
+</html>

@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class QuestionViewGapTest {
 
     private static Views.QuestionView view(QuestionType type, String html) {
-        return new Views.QuestionView(1L, 1, type, html, List.of(), "", "", null, "", null, 0);
+        return new Views.QuestionView(1L, 1, type, html, List.of(), "", "", null, "", null, 0, List.of(), false);
     }
 
     @Test

@@ -1,19 +1,70 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
-<head th:replace="~{fragments/layout :: head(#{nav.home})}"></head>
+<head th:replace="~{fragments/layout :: head(#{nav.dashboard})}"></head>
 <body>
-<header th:replace="~{fragments/layout :: nav}"></header>
+<aside th:replace="~{fragments/layout :: nav}"></aside>
 <main class="container">
-    <p class="banner" th:classappend="${mode.name() == 'FULL'} ? 'warn' : ''"
-       th:text="#{'home.mode.' + ${mode.name()}}">mode</p>
-    <h1 th:text="#{home.courses}">Your courses</h1>
-    <p th:if="${courses.isEmpty()}" th:text="#{home.empty}">No courses.</p>
-    <div class="grid">
-        <a class="card course" th:each="c : ${courses}" th:href="@{/courses/{slug}(slug=${c.slug})}">
-            <h2 th:text="${c.name}">English</h2>
-            <p class="muted" th:text="${c.description}">desc</p>
-        </a>
+    <div class="hello">
+        <h1 th:text="#{home.hello}">Hi! Ready to study?</h1>
+        <p class="muted" th:text="${#temporals.format(#temporals.createToday(), 'EEEE, d MMMM')}">today</p>
     </div>
+
+    <div class="stats">
+        <div class="card stat flame">
+            <span class="value"><span class="emoji">🔥</span> <span th:text="${streak.days()}">3</span></span>
+            <span class="label" th:text="${streak.days() == 1} ? #{home.streak.one} : #{home.streak.many}">days in a row</span>
+            <div class="week" aria-hidden="true">
+                <span th:each="on, it : ${streak.lastWeek()}" th:classappend="${on} ? 'on' : ''"
+                      th:text="${#temporals.format(#temporals.createToday().minusDays(6 - it.index), 'EEEEE')}">S</span>
+            </div>
+        </div>
+        <div class="card stat" th:classappend="${streak.doneToday()} ? 'goal-done' : ''">
+            <span class="value"><span class="emoji" th:text="${streak.doneToday()} ? '✅' : '🎯'">🎯</span></span>
+            <span class="label" th:text="${streak.doneToday()} ? #{home.goal.done} : #{home.goal.todo}">goal</span>
+        </div>
+    </div>
+
+    <p th:if="${cards.isEmpty()}" th:text="#{home.empty}">No courses.</p>
+    <div class="grid">
+        <article class="card course-card" th:each="c : ${cards}">
+            <div class="spread">
+                <h2><a th:href="@{/courses/{s}(s=${c.course().slug})}" th:text="${c.course().name}">English</a></h2>
+                <span class="pill" th:if="${c.currentStatus() != null}" th:classappend="${c.currentStatus().name()}"
+                      th:text="'#' + ${c.currentLessonNumber()} + ' · ' + #{'lesson.status.' + ${c.currentStatus().name()}}">#5</span>
+            </div>
+            <p class="muted desc small" th:text="${c.course().description}">desc</p>
+
+            <div th:if="${!c.scores().isEmpty()}">
+                <div class="bars">
+                    <a th:each="s : ${c.scores()}" th:href="@{/lessons/{id}(id=${s.lessonId()})}" class="bar"
+                       th:classappend="'h-' + ${s.percent() / 10} + ' ' + (${s.percent() >= 80} ? 'good' : (${s.percent() >= 50} ? 'mid' : ''))"
+                       th:title="'#' + ${s.number()} + ': ' + ${s.percent()} + '%'"></a>
+                </div>
+                <div class="bar-labels"><span th:each="s : ${c.scores()}" th:text="'#' + ${s.number()}">#1</span></div>
+                <p class="muted small" th:text="#{home.scoreHint}">first attempt</p>
+            </div>
+
+            <div class="metrics">
+                <div class="metric"><b th:text="${c.lessonsDone()}">3</b><span th:text="#{home.metric.lessons}">lessons</span></div>
+                <div class="metric"><b th:text="${c.average() == null} ? '—' : ${c.average()} + '%'">70%</b><span th:text="#{home.metric.average}">average</span></div>
+                <div class="metric"><b th:text="${c.weakMastered()} + '/' + ${c.weakTotal()}">2/14</b><span th:text="#{home.metric.mastered}">mastered</span></div>
+                <div class="metric"><b th:text="${c.vocabularyDue()}">11</b><span th:text="#{home.metric.due}">to review</span></div>
+            </div>
+
+            <div class="row">
+                <a class="button" th:if="${c.currentLessonId() != null}" th:href="@{/lessons/{id}(id=${c.currentLessonId()})}"
+                   th:text="#{home.continue(${c.currentLessonNumber()})}">Continue</a>
+                <form th:if="${c.currentLessonId() == null}" th:action="@{/courses/{s}/lessons(s=${c.course().slug})}" method="post" class="inline">
+                    <button type="submit" th:text="#{course.new}">New lesson</button>
+                </form>
+                <a class="button ghost" th:if="${c.vocabularyDue() > 0}" th:href="@{/courses/{s}/review(s=${c.course().slug})}"
+                   th:text="#{home.review(${c.vocabularyDue()})}">Review</a>
+            </div>
+        </article>
+    </div>
+
+    <p class="banner small" th:classappend="${mode.name() == 'FULL'} ? 'warn' : ''"
+       th:text="#{'home.mode.' + ${mode.name()}}">mode</p>
 </main>
 </body>
 </html>
