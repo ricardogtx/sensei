@@ -220,3 +220,19 @@ pre, code { font-family: ui-monospace, "JetBrains Mono", monospace; font-size: .
 pre { background: var(--soft); border: 1px solid var(--line); padding: .8rem; border-radius: 10px; overflow-x: auto; }
 .mono { font-family: ui-monospace, monospace; }
 .approval { border-left: 4px solid var(--warn); margin: 1rem 0; }
+
+/* Syllabus pace */
+.pace { margin: .6rem 0; }
+.pace p { margin: .3rem 0; }
+.pace .pill { margin-left: .3rem; }
+
+/* Optional practice in the IDE */
+.practice { margin: 1.2rem 0; }
+.practice .exercise { border-top: 1px solid var(--line); padding-top: .8rem; margin-top: .8rem; }
+.practice .exercise .row { gap: .5rem; flex-wrap: wrap; }
+.practice code { word-break: break-all; }
+.pill.READY, .pill.GENERATING, .pill.REVIEWING { background: var(--accent-soft); color: var(--accent); }
+.pill.FAILING { background: var(--warn-soft); color: var(--warn); }
+.pill.PASSED, .pill.DONE { background: var(--ok-soft); color: var(--ok); }
+.pill.ERROR { background: var(--bad-soft); color: var(--bad); }
+.practice .howto { margin: .4rem 0 .6rem; } .practice .howto ol { margin: .4rem 0 0 1.2rem; }

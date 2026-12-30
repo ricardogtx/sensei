@@ -18,6 +18,13 @@
         </div>
     </div>
 
+    <p class="banner warn" th:if="${param.syllabus != null and param.syllabus[0] == 'not_ready'}" th:text="#{pace.notReadyBanner}">not ready</p>
+    <p class="banner" th:if="${param.syllabus != null and param.syllabus[0] == 'finished'}" th:text="#{pace.finished}">finished</p>
+    <th:block th:if="${pace != null}"><div class="card"><div th:replace="~{fragments/pace :: pace(${pace})}"></div></div></th:block>
+
+    <p class="banner warn" th:if="${param.practice != null and param.practice[0] == 'no_report'}" th:text="#{practice.noReport}">no report</p>
+    <p class="banner warn" th:if="${param.practice != null and param.practice[0] == 'no_solution'}" th:text="#{practice.noSolution}">no solution</p>
+
     <div class="cols">
         <section>
             <h2 th:text="#{course.lessons}">Lessons</h2>
@@ -34,6 +41,8 @@
                 </a>
             </div>
 
+            <th:block th:if="${practiceEnabled}"><div th:replace="~{fragments/practice :: practice}"></div></th:block>
+
             <h2 th:text="#{course.targetErrors}">Cheat sheet</h2>
             <table>
                 <tr th:each="t : ${targetErrors}">
@@ -49,7 +58,10 @@
                 <ul class="weak">
                     <li th:each="w : ${weakPoints}">
                         <span th:text="${w.title}">title</span>
-                        <span class="verdict" th:classappend="${w.status.name() == 'MASTERED'} ? 'CORRECT' : 'PARTIAL'"
+                        <span class="verdict" th:if="${w.status.name() == 'PRACTICE'}" th:title="#{course.weakPracticeHint}"
+                              th:text="'🛠️ ' + #{course.weakPractice}">IDE</span>
+                        <span class="verdict" th:unless="${w.status.name() == 'PRACTICE'}"
+                              th:classappend="${w.status.name() == 'MASTERED'} ? 'CORRECT' : 'PARTIAL'"
                               th:text="${w.status.name() == 'MASTERED'} ? '✓' : ${w.streak} + '/2'">0/2</span>
                     </li>
                 </ul>

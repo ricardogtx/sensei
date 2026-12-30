@@ -6,6 +6,8 @@ import dev.sensei.learning.TargetErrorRepository;
 import dev.sensei.learning.VocabularyItemRepository;
 import dev.sensei.learning.WeakPointRepository;
 import dev.sensei.lesson.LessonService;
+import dev.sensei.lesson.SyllabusException;
+import dev.sensei.syllabus.CoursePlan;
 import java.time.Clock;
 import java.time.LocalDate;
 import org.springframework.http.HttpStatus;
@@ -29,17 +31,22 @@ public class CourseController {
     private final WeakPointRepository weakPoints;
     private final VocabularyItemRepository vocabulary;
     private final TargetErrorRepository targetErrors;
+    private final CoursePlan plans;
+    private final PracticeController practice;
     private final Clock clock;
 
     public CourseController(CourseRepository courses, LessonQueries queries, LessonService lessons,
                             WeakPointRepository weakPoints, VocabularyItemRepository vocabulary,
-                            TargetErrorRepository targetErrors, Clock clock) {
+                            TargetErrorRepository targetErrors, CoursePlan plans, PracticeController practice,
+                            Clock clock) {
         this.courses = courses;
         this.queries = queries;
         this.lessons = lessons;
         this.weakPoints = weakPoints;
         this.vocabulary = vocabulary;
         this.targetErrors = targetErrors;
+        this.plans = plans;
+        this.practice = practice;
         this.clock = clock;
     }
 
@@ -49,6 +56,7 @@ public class CourseController {
         Course course = find(slug);
         LocalDate today = LocalDate.now(clock);
         model.addAttribute("course", course);
+        model.addAttribute("pace", plans.pace(course).orElse(null));
         model.addAttribute("lessons", queries.summaries(course.getId()));
         model.addAttribute("weakPoints", weakPoints.findByCourseIdOrderByStatusAscPriorityAsc(course.getId()));
         model.addAttribute("dueVocabulary",
@@ -58,14 +66,19 @@ public class CourseController {
                         dev.sensei.learning.VocabularyItem::getNextReview,
                         java.util.TreeMap::new, java.util.stream.Collectors.toList())));
         model.addAttribute("targetErrors", targetErrors.findByCourseIdAndActiveTrueOrderByPriorityDescIdAsc(course.getId()));
+        practice.fill(course, model);
         return "course";
     }
 
     @PostMapping("/courses/{slug}/lessons")
     public String newLesson(@PathVariable String slug) {
         find(slug);
-        Long id = lessons.startLesson(slug);
-        return "redirect:/lessons/" + id;
+        try {
+            Long id = lessons.startLesson(slug);
+            return "redirect:/lessons/" + id;
+        } catch (SyllabusException e) {
+            return "redirect:/courses/" + slug + "?syllabus=" + e.reason().name().toLowerCase(java.util.Locale.ROOT);
+        }
     }
 
     private Course find(String slug) {

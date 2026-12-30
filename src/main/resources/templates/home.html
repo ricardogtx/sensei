@@ -34,6 +34,8 @@
             </div>
             <p class="muted desc small" th:text="${c.course().description}">desc</p>
 
+            <th:block th:if="${c.pace() != null}"><div th:replace="~{fragments/pace :: pace(${c.pace()})}"></div></th:block>
+
             <div th:if="${!c.scores().isEmpty()}">
                 <div class="bars">
                     <a th:each="s : ${c.scores()}" th:href="@{/lessons/{id}(id=${s.lessonId()})}" class="bar"

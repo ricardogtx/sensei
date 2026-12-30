@@ -14,6 +14,8 @@
             <span class="pill" th:classappend="${lesson.status().name()}"
                   th:text="#{'lesson.status.' + ${lesson.status().name()}}">status</span>
         </div>
+        <p class="small muted" th:if="${lesson.source() != null}"><span class="emoji">📼</span>
+            <span th:text="#{lesson.source}">Replaces</span>: <span th:text="${lesson.source()}">class</span></p>
     </div>
 
     <div th:replace="~{fragments/status :: status(lessonId=${lesson.id()}, status=${lesson.status()}, approvals=${approvals}, progress=${progress})}"></div>

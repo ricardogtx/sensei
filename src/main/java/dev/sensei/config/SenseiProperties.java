@@ -17,6 +17,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param allowRemote must stay false: v1 only listens on loopback
  * @param claude     Claude Code process settings
  * @param exports    course slug → Markdown file where progress is exported after each lesson
+ * @param courses    extra courses declared by the learner (slug → settings), created at startup
  * @author ricardogtx
  */
 @ConfigurationProperties(prefix = "sensei")
@@ -26,10 +27,43 @@ public record SenseiProperties(
         @DefaultValue("en") Locale locale,
         @DefaultValue("false") boolean allowRemote,
         @DefaultValue Claude claude,
-        Map<String, Path> exports) {
+        Map<String, Path> exports,
+        Map<String, CourseSettings> courses) {
 
     public Map<String, Path> exportsOrEmpty() {
         return exports == null ? Map.of() : exports;
+    }
+
+    public Map<String, CourseSettings> coursesOrEmpty() {
+        return courses == null ? Map.of() : courses;
+    }
+
+    /**
+     * A course declared in {@code sensei.properties}, e.g. a recorded course studied from its transcripts.
+     *
+     * @param name        display name
+     * @param description short description
+     * @param teacher     teacher template name ({@code teachers/<teacher>.md})
+     * @param position    order on the dashboard
+     * @param syllabus    optional TSV index of recorded classes (see {@code Syllabus}); one lesson per class
+     * @param deadline    optional date to finish the syllabus; enables the pace indicator
+     * @param minMinutes  classes shorter than this are merged with the next one of the same group
+     * @param maxRewrites how many times a question that was not right can be rewritten (0 = no limit)
+     * @param maxReviews  how many later lessons may review a weak point before it is parked for hands-on
+     *                    practice in the IDE (0 = no limit)
+     * @param practiceDir optional folder for the extra hands-on exercises solved in the IDE
+     */
+    public record CourseSettings(
+            String name,
+            @DefaultValue("") String description,
+            @DefaultValue("video-course-teacher") String teacher,
+            @DefaultValue("10") int position,
+            Path syllabus,
+            java.time.LocalDate deadline,
+            @DefaultValue("15") int minMinutes,
+            @DefaultValue("0") int maxRewrites,
+            @DefaultValue("0") int maxReviews,
+            Path practiceDir) {
     }
 
     public enum Mode {

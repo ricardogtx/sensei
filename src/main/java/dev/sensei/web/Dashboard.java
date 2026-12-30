@@ -11,6 +11,8 @@ import dev.sensei.lesson.LessonRepository;
 import dev.sensei.lesson.LessonStatus;
 import dev.sensei.lesson.Question;
 import dev.sensei.lesson.Verdict;
+import dev.sensei.syllabus.CoursePlan;
+import dev.sensei.syllabus.CoursePlan.Pace;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -31,7 +33,8 @@ public class Dashboard {
     }
 
     public record CourseCard(Course course, int lessonsDone, List<Score> scores, int weakMastered, int weakTotal,
-                             int vocabularyDue, Long currentLessonId, Integer currentLessonNumber, LessonStatus currentStatus) {
+                             int vocabularyDue, Long currentLessonId, Integer currentLessonNumber, LessonStatus currentStatus,
+                             Pace pace) {
 
         public Integer average() {
             return scores.isEmpty() ? null : (int) Math.round(scores.stream().mapToInt(Score::percent).average().orElse(0));
@@ -42,14 +45,16 @@ public class Dashboard {
     private final LessonRepository lessons;
     private final WeakPointRepository weakPoints;
     private final VocabularyItemRepository vocabulary;
+    private final CoursePlan plans;
     private final Clock clock;
 
     public Dashboard(CourseRepository courses, LessonRepository lessons, WeakPointRepository weakPoints,
-                     VocabularyItemRepository vocabulary, Clock clock) {
+                     VocabularyItemRepository vocabulary, CoursePlan plans, Clock clock) {
         this.courses = courses;
         this.lessons = lessons;
         this.weakPoints = weakPoints;
         this.vocabulary = vocabulary;
+        this.plans = plans;
         this.clock = clock;
     }
 
@@ -77,7 +82,7 @@ public class Dashboard {
             Lesson current = all.stream().filter(l -> l.getStatus() != LessonStatus.CLOSED).findFirst().orElse(null);
             cards.add(new CourseCard(c, done, scores, mastered, wps.size(), due,
                     current == null ? null : current.getId(), current == null ? null : current.getNumber(),
-                    current == null ? null : current.getStatus()));
+                    current == null ? null : current.getStatus(), plans.pace(c).orElse(null)));
         }
         return cards;
     }

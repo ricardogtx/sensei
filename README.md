@@ -56,6 +56,40 @@ start if the data directory is inside a git working tree. Personal settings go i
 Generic teacher instructions live in `src/main/resources/teachers/`. To personalise one without touching
 the repository, put your own version in `<data-dir>/teachers/<name>.md`.
 
+### Courses from recorded classes
+
+Studying a video course? Transcribe the videos locally (e.g. whisper.cpp), list them in a TSV index
+and declare the course in `<data-dir>/sensei.properties`; each lesson then replaces one class (short
+ones are merged) with a study guide, the code shown, `[mm:ss]` marks worth rewatching and exam-style
+questions. With a deadline, the dashboard shows the daily pace needed to finish on time.
+
+```properties
+sensei.courses.mycourse.name=My video course
+sensei.courses.mycourse.teacher=video-course-teacher
+sensei.courses.mycourse.syllabus=/path/to/syllabus.tsv
+sensei.courses.mycourse.deadline=2027-05-31
+# optional: rewrites per question (default: no limit)
+sensei.courses.mycourse.max-rewrites=2
+# optional: lessons that review a weak point before it is parked as "practise in the IDE"
+sensei.courses.mycourse.max-reviews=2
+# optional: folder for the extra IDE exercises (see below)
+sensei.courses.mycourse.practice-dir=/path/to/practice
+```
+
+**Practice in the IDE (optional).** With `practice-dir`, the course page offers small Maven exercises
+(skeleton + ready JUnit tests) about the parked weak points and finished lessons. Open the folder in
+your IDE, make the tests pass, and sensei reads the Maven test report; the teacher can also review
+your solution. They never block the lessons. sensei writes the files but never compiles or runs them;
+the teacher's sources pass a safety check first (one package, allow-listed imports, no file system,
+network, processes or reflection), and the `pom.xml` is a fixed template.
+
+Index lines: `key<TAB>group<TAB>title<TAB>minutes<TAB>transcript` (transcript `.srt` or text, relative to
+the index directory and never outside it). Transcripts are sent to the teacher as untrusted data.
+Code answers are typed without an IDE, so this teacher grades code on the concept (syntax slips are
+listed but do not count) and favours reading code over writing it.
+
+Spring Boot reads `.properties` files as ISO-8859-1: write accents as `\u00f3` (e.g. `P\u00f3s`).
+
 ### Development
 
 ```bash
@@ -122,6 +156,40 @@ recusa a iniciar se a pasta de dados estiver dentro de um repositório git. Conf
 
 As instruções genéricas ficam em `src/main/resources/teachers/`. Para personalizar sem mexer no repositório,
 coloque a sua versão em `<pasta-de-dados>/teachers/<nome>.md`.
+
+### Cursos a partir de videoaulas
+
+Fazendo um curso em vídeo? Transcreva os vídeos localmente (por exemplo, com o whisper.cpp), liste-os
+num índice TSV e declare o curso em `<data-dir>/sensei.properties`. Cada aula substitui uma videoaula
+(as curtas são agrupadas) com guia de estudo, o código mostrado, marcas `[mm:ss]` que valem rever e
+questões no estilo de prova. Com um prazo, o painel mostra o ritmo diário necessário.
+
+```properties
+sensei.courses.meucurso.name=Meu curso em vídeo
+sensei.courses.meucurso.teacher=video-course-teacher
+sensei.courses.meucurso.syllabus=/caminho/para/syllabus.tsv
+sensei.courses.meucurso.deadline=2027-05-31
+# opcional: reescritas por questão (padrão: sem limite)
+sensei.courses.meucurso.max-rewrites=2
+# opcional: aulas que revisam um ponto fraco antes de ele ir para "praticar na IDE"
+sensei.courses.meucurso.max-reviews=2
+# opcional: pasta dos exercícios extras na IDE (veja abaixo)
+sensei.courses.meucurso.practice-dir=/caminho/para/pratica
+```
+
+**Prática na IDE (opcional).** Com `practice-dir`, a página do curso oferece exercícios Maven pequenos
+(esqueleto + testes JUnit prontos) sobre os pontos fracos estacionados e as aulas terminadas. Abra a
+pasta na IDE, faça os testes passarem e o sensei lê o relatório de testes do Maven; o professor também
+pode revisar sua solução. Nunca travam as aulas. O sensei grava os arquivos, mas nunca os compila nem
+executa; o código do professor passa antes por uma checagem de segurança (um pacote, imports permitidos,
+sem sistema de arquivos, rede, processos ou reflexão), e o `pom.xml` é um modelo fixo.
+
+Linhas do índice: `chave<TAB>grupo<TAB>título<TAB>minutos<TAB>transcrição` (`.srt` ou texto, relativo à
+pasta do índice e nunca fora dela). As transcrições vão ao professor como dados não confiáveis.
+As respostas de código são digitadas sem IDE, então esse professor corrige código pelo conceito (deslizes
+de sintaxe são apontados, mas não contam) e prefere ler código a escrever.
+
+O Spring Boot lê arquivos `.properties` como ISO-8859-1: escreva acentos como `\u00f3` (ex.: `P\u00f3s`).
 
 ### Desenvolvimento
 

@@ -68,6 +68,16 @@ public class ClaudeRunner {
         return new TeacherReply(turn.sessionId(), output);
     }
 
+    /** One offline turn of the teacher (no tools, no session): used for the optional IDE exercises. */
+    public JsonNode offline(String prompt, String schema, TeacherListener listener) {
+        audit.record(null, Kind.SESSION_START, null, "offline session (practice)", null);
+        return run(command.offline(schema), command.workingDirectory(), prompt, null, (req) -> {
+            String tool = req.path("tool_name").asString("");
+            audit.record(null, Kind.TOOL_DECISION, tool, "offline session has no tools", Decision.BLOCKED);
+            return false;
+        }, listener);
+    }
+
     /** Quarantined lookup: the only tool is WebFetch on allow-listed dictionary domains. */
     public JsonNode lookup(Long lessonId, String prompt, String schema) {
         return run(command.lookup(schema), command.workingDirectory(), prompt, lessonId, (req) -> {

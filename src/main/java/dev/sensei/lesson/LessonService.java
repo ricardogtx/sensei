@@ -17,6 +17,8 @@ import dev.sensei.lesson.TeacherOutputs.PlannedQuestion;
 import dev.sensei.lesson.TeacherOutputs.Reply;
 import dev.sensei.lesson.TeacherOutputs.RewriteCorrection;
 import dev.sensei.sync.ProgressExporter;
+import dev.sensei.syllabus.CoursePlan;
+import dev.sensei.syllabus.Syllabus;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -58,6 +60,7 @@ public class LessonService {
     private final ProgressExporter exporter;
     private final TeacherProgress live;
     private final StudyStreak streak;
+    private final CoursePlan plans;
     private final TransactionTemplate tx;
     private final JsonMapper strictJson;
     private final Clock clock;
@@ -65,7 +68,8 @@ public class LessonService {
 
     public LessonService(CourseRepository courses, LessonRepository lessons, LessonMessageRepository messages,
                          PromptBuilder prompts, TeacherTemplates templates, ClaudeRunner claude, ProgressService progress,
-                         ProgressExporter exporter, TeacherProgress live, StudyStreak streak, TransactionTemplate tx,
+                         ProgressExporter exporter, TeacherProgress live, StudyStreak streak, CoursePlan plans,
+                         TransactionTemplate tx,
                          JsonMapper json, Clock clock) {
         this.courses = courses;
         this.lessons = lessons;
@@ -77,6 +81,7 @@ public class LessonService {
         this.exporter = exporter;
         this.live = live;
         this.streak = streak;
+        this.plans = plans;
         this.tx = tx;
         this.strictJson = json.rebuild().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
         this.clock = clock;
@@ -89,10 +94,23 @@ public class LessonService {
         }
         Created created = tx.execute(s -> {
             Course course = courses.findBySlug(courseSlug).orElseThrow();
+            List<Syllabus.Unit> units = List.of();
+            if (plans.syllabus(course).isPresent()) {
+                units = plans.nextUnits(course);
+                if (units.isEmpty()) {
+                    throw new SyllabusException(SyllabusException.Reason.FINISHED);
+                }
+                if (!units.stream().allMatch(Syllabus.Unit::ready)) {
+                    throw new SyllabusException(SyllabusException.Reason.NOT_READY);
+                }
+            }
             int number = lessons.maxNumber(course.getId()) + 1;
             Lesson lesson = lessons.save(new Lesson(course, number, "Lesson " + number));
             lesson.setClaudeSessionId(ClaudeRunner.newSessionId());
-            return new Created(lesson.getId(), prompts.newLesson(course, number, today()));
+            lesson.setSourceKeys(units.stream().map(Syllabus.Unit::key).toList());
+            String prompt = units.isEmpty() ? prompts.newLesson(course, number, today())
+                    : prompts.newSourceLesson(course, number, today(), units);
+            return new Created(lesson.getId(), prompt);
         });
         worker.submit(() -> generate(created.id(), created.prompt()));
         return created.id();
@@ -198,7 +216,7 @@ public class LessonService {
                     a.grade(v, item.feedbackMarkdown());
                 }
                 lesson.setSummaryMarkdown(c.summaryMarkdown());
-                progress.apply(lesson.getCourse(), c.progress(), today());
+                progress.apply(lesson.getCourse(), c.progress(), today(), plans.maxReviews(lesson.getCourse()));
                 lesson.changeStatus(LessonStatus.CORRECTED);
             });
             exporter.exportQuietly(lessonId);
@@ -221,10 +239,12 @@ public class LessonService {
                 throw new IllegalStateException("Rewrites are only possible after the correction");
             }
             List<Question> rewritten = new ArrayList<>();
+            int maxRewrites = plans.maxRewrites(lesson.getCourse());
             for (Question q : lesson.getQuestions()) {
                 String text = clip(responses.getOrDefault(q.getId(), ""), MAX_ANSWER_LENGTH);
                 Answer last = q.latestAnswer();
-                if (text.isBlank() || last == null || last.getVerdict() == Verdict.CORRECT) {
+                if (text.isBlank() || last == null || last.getVerdict() == Verdict.CORRECT
+                        || !CoursePlan.rewriteAllowed(q.getAnswers().size(), maxRewrites)) {
                     continue;
                 }
                 Answer a = q.addAnswer(text);
@@ -238,7 +258,7 @@ public class LessonService {
             }
             lesson.changeStatus(LessonStatus.CORRECTING);
             streak.record(lesson.getCourse(), Activity.Kind.REWRITE);
-            return new Job(prompts.rewrites(lesson, rewritten), rewritten.size());
+            return new Job(prompts.rewrites(lesson, rewritten, maxRewrites), rewritten.size());
         });
         if (job != null) {
             worker.submit(() -> correctRewrites(lessonId, job.prompt(), job.total()));
@@ -368,7 +388,7 @@ public class LessonService {
             if (lesson.getQuestions().isEmpty()) {
                 lesson.setClaudeSessionId(ClaudeRunner.newSessionId());
                 lesson.changeStatus(LessonStatus.GENERATING);
-                return new Retry(true, prompts.newLesson(lesson.getCourse(), lesson.getNumber(), today()));
+                return new Retry(true, lessonPrompt(lesson));
             }
             lesson.changeStatus(LessonStatus.OPEN);
             return new Retry(false, null);
@@ -376,6 +396,22 @@ public class LessonService {
         if (r.regenerate()) {
             worker.submit(() -> generate(lessonId, r.prompt()));
         }
+    }
+
+    /** Prompt to (re)generate a lesson, with the transcripts of its recorded classes when it has them. */
+    private String lessonPrompt(Lesson lesson) {
+        Course course = lesson.getCourse();
+        if (lesson.getSourceKeys().isEmpty()) {
+            return prompts.newLesson(course, lesson.getNumber(), today());
+        }
+        Syllabus syllabus = plans.syllabus(course)
+                .orElseThrow(() -> new SyllabusException(SyllabusException.Reason.NOT_READY));
+        List<Syllabus.Unit> units = lesson.getSourceKeys().stream().map(syllabus::byKey)
+                .filter(java.util.Objects::nonNull).toList();
+        if (units.isEmpty() || !units.stream().allMatch(Syllabus.Unit::ready)) {
+            throw new SyllabusException(SyllabusException.Reason.NOT_READY);
+        }
+        return prompts.newSourceLesson(course, lesson.getNumber(), today(), units);
     }
 
     private void fail(Long lessonId, String step, RuntimeException e) {

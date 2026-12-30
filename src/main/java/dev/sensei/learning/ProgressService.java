@@ -31,18 +31,26 @@ public class ProgressService {
         this.targetErrors = targetErrors;
     }
 
+    /**
+     * Applies the teacher's progress update.
+     *
+     * @param maxReviews later lessons that may review a weak point before it is parked for IDE practice
+     *                   (0 = no limit)
+     */
     @Transactional
-    public void apply(Course course, ProgressUpdate update, LocalDate today) {
+    public void apply(Course course, ProgressUpdate update, LocalDate today, int maxReviews) {
         if (update == null) {
             return;
         }
         for (WeakPointUpdate w : nullSafe(update.weakPoints())) {
-            WeakPoint wp = weakPoints.findByCourseIdAndTitleIgnoreCase(course.getId(), w.title().trim())
+            var existing = weakPoints.findByCourseIdAndTitleIgnoreCase(course.getId(), w.title().trim());
+            boolean review = existing.isPresent();
+            WeakPoint wp = existing
                     .orElseGet(() -> weakPoints.save(new WeakPoint(course, w.title().trim(), w.detailMarkdown(), w.priority())));
             wp.update(w.detailMarkdown(), w.priority());
             switch (w.freeProduction().toUpperCase(Locale.ROOT)) {
-                case "RIGHT" -> wp.record(true);
-                case "WRONG" -> wp.record(false);
+                case "RIGHT" -> wp.record(true, review, maxReviews);
+                case "WRONG" -> wp.record(false, review, maxReviews);
                 default -> { }
             }
         }

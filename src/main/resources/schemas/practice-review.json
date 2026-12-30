@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["feedback_markdown"],
+  "properties": {
+    "feedback_markdown": {"type": "string", "minLength": 1, "maxLength": 12000}
+  }
+}

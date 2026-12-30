@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="practice" id="practice" class="card practice"
+     th:attr="data-poll-url=${practiceBusy} ? @{/courses/{s}/practice(s=${practiceSlug})} : null">
+    <div class="spread">
+        <h2><span class="emoji">🛠️</span> <span th:text="#{practice.title}">Practice in the IDE</span>
+            <span class="pill" th:text="#{practice.optional}">extra · optional</span></h2>
+        <form th:action="@{/courses/{s}/practice(s=${practiceSlug})}" method="post" class="inline">
+            <button type="submit" class="ghost" th:disabled="${practiceBusy}" th:text="#{practice.new}">New exercise</button>
+        </form>
+    </div>
+    <p class="muted small" th:text="#{practice.hint(${practiceDir})}">hint</p>
+    <details class="howto">
+        <summary th:text="#{practice.howto}">How to use</summary>
+        <ol class="small">
+            <li th:text="#{practice.howto.1}">1</li>
+            <li th:text="#{practice.howto.2}">2</li>
+            <li th:text="#{practice.howto.3}">3</li>
+            <li th:text="#{practice.howto.4}">4</li>
+        </ol>
+    </details>
+    <p class="muted small" th:if="${exercises.isEmpty()}" th:text="#{practice.none}">none</p>
+    <div class="exercise" th:each="e : ${exercises}">
+        <div class="spread">
+            <strong th:text="'#' + ${e.number()} + ' ' + ${e.title()}">#1 title</strong>
+            <span class="pill" th:classappend="${e.status().name()}"
+                  th:text="#{${'practice.status.' + e.status().name()}(${e.testsRun() - e.testsFailed()}, ${e.testsRun()})}">status</span>
+        </div>
+        <p class="muted small" th:text="${e.topic()}">topic</p>
+        <p class="working" th:if="${e.status().name() == 'GENERATING' or e.status().name() == 'REVIEWING'}"
+           th:text="#{${'practice.working.' + e.status().name()}}">Working…</p>
+        <p class="banner warn" th:if="${e.status().name() == 'ERROR'}" th:text="${e.error()}">error</p>
+        <th:block th:if="${e.path() != null}">
+            <p class="small"><span th:text="#{practice.folder}">Folder</span> <code th:text="${e.path()}">/path</code></p>
+            <div class="row" th:unless="${e.status().name() == 'GENERATING' or e.status().name() == 'REVIEWING'}">
+                <form th:action="@{/courses/{s}/practice/{id}/check(s=${practiceSlug},id=${e.id()})}" method="post" class="inline">
+                    <button type="submit" class="ghost" th:text="#{practice.check}">Check tests</button>
+                </form>
+                <form th:action="@{/courses/{s}/practice/{id}/review(s=${practiceSlug},id=${e.id()})}" method="post" class="inline">
+                    <button type="submit" class="ghost" th:text="#{practice.review}">Ask for a review</button>
+                </form>
+                <form th:if="${e.status().name() != 'DONE'}"
+                      th:action="@{/courses/{s}/practice/{id}/done(s=${practiceSlug},id=${e.id()})}" method="post" class="inline">
+                    <button type="submit" class="ghost" th:text="#{practice.done}">Mark as done</button>
+                </form>
+            </div>
+        </th:block>
+        <details th:if="${e.feedbackHtml() != null}">
+            <summary th:text="#{practice.feedback}">Teacher's review</summary>
+            <div class="feedback" th:utext="${e.feedbackHtml()}">feedback</div>
+        </details>
+    </div>
+</div>
+</body>
+</html>

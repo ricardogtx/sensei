@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "class_name", "readme_markdown", "main_java", "test_java"],
+  "properties": {
+    "title": {"type": "string", "minLength": 3, "maxLength": 120},
+    "class_name": {"type": "string", "pattern": "^[A-Z][A-Za-z0-9]{1,40}$"},
+    "readme_markdown": {"type": "string", "minLength": 50, "maxLength": 8000},
+    "main_java": {"type": "string", "minLength": 30, "maxLength": 16000},
+    "test_java": {"type": "string", "minLength": 30, "maxLength": 16000}
+  }
+}

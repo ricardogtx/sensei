@@ -30,10 +30,10 @@ class DataDirectoryTest {
     @Test
     void startupGuardRefusesNonLoopback() {
         SenseiProperties full = new SenseiProperties(Path.of("/tmp"), SenseiProperties.Mode.FULL, Locale.ENGLISH, true,
-                null, Map.of());
+                null, Map.of(), Map.of());
         assertThatThrownBy(() -> StartupGuards.verify(full, "0.0.0.0")).isInstanceOf(IllegalStateException.class);
         SenseiProperties restricted = new SenseiProperties(Path.of("/tmp"), SenseiProperties.Mode.RESTRICTED,
-                Locale.ENGLISH, false, null, Map.of());
+                Locale.ENGLISH, false, null, Map.of(), Map.of());
         assertThatThrownBy(() -> StartupGuards.verify(restricted, "")).isInstanceOf(IllegalStateException.class);
         StartupGuards.verify(restricted, "127.0.0.1");
     }

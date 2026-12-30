@@ -22,7 +22,8 @@ public final class Views {
 
     public record LessonPage(Long id, String courseSlug, String courseName, int number, String title, String topic,
                              LessonStatus status, String introHtml, String summaryHtml,
-                             List<Section> sections, List<Message> messages, boolean answersVisible) {
+                             List<Section> sections, List<Message> messages, boolean answersVisible,
+                             String source) {
 
         public boolean canRewrite() {
             return status == LessonStatus.CORRECTED

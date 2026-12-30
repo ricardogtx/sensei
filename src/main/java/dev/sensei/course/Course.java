@@ -27,6 +27,13 @@ public class Course {
         this.position = position;
     }
 
+    public void update(String name, String description, String teacherSkill, int position) {
+        this.name = name;
+        this.description = description;
+        this.teacherSkill = teacherSkill;
+        this.position = position;
+    }
+
     public Long getId() { return id; }
     public String getSlug() { return slug; }
     public String getName() { return name; }

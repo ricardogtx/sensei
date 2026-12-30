@@ -92,6 +92,14 @@ public class ClaudeCommand {
         return cmd;
     }
 
+    /** Offline teacher: no tools at all and no session kept, in any mode; everything comes in the prompt. */
+    public List<String> offline(String schema) {
+        List<String> cmd = base(schema);
+        cmd.addAll(List.of("--restricted", "--tools", "", "--no-session-persistence"));
+        cmd.addAll(List.of("--settings", settingsJson(false)));
+        return cmd;
+    }
+
     /** Quarantined dictionary agent: only WebFetch, only allow-listed domains, no memory, no data. */
     public List<String> lookup(String schema) {
         List<String> cmd = base(schema);

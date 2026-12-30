@@ -23,6 +23,8 @@ public class Lesson {
     private String introMarkdown;
     private String claudeSessionId;
     private String summaryMarkdown;
+    /** Recorded classes this lesson replaces (syllabus keys, one per line); null for ordinary lessons. */
+    private String sourceKeys;
     private Instant createdAt;
     private Instant updatedAt;
     @OneToMany(mappedBy = "lesson", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -60,6 +62,7 @@ public class Lesson {
 
     public void setClaudeSessionId(String id) { this.claudeSessionId = id; touch(); }
     public void setSummaryMarkdown(String s) { this.summaryMarkdown = s; touch(); }
+    public void setSourceKeys(java.util.List<String> keys) { this.sourceKeys = keys.isEmpty() ? null : String.join("\n", keys); }
     private void touch() { this.updatedAt = Instant.now(); }
 
     public Long getId() { return id; }
@@ -71,6 +74,9 @@ public class Lesson {
     public String getIntroMarkdown() { return introMarkdown; }
     public String getClaudeSessionId() { return claudeSessionId; }
     public String getSummaryMarkdown() { return summaryMarkdown; }
+    public java.util.List<String> getSourceKeys() {
+        return sourceKeys == null ? java.util.List.of() : java.util.List.of(sourceKeys.split("\n"));
+    }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public List<Question> getQuestions() { return questions; }

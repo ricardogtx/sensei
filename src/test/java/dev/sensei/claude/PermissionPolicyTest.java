@@ -20,7 +20,7 @@ class PermissionPolicyTest {
     final JsonMapper json = JsonMapper.builder().build();
     final PermissionPolicy policy = new PermissionPolicy(new SenseiProperties(DATA, SenseiProperties.Mode.FULL,
             Locale.ENGLISH, false, new SenseiProperties.Claude("claude", "", null, 60, List.of("dictionary.cambridge.org"),
-            List.of(STUDY), true, 600), Map.of()));
+            List.of(STUDY), true, 600), Map.of(), Map.of()));
 
     Outcome bash(String command) {
         return policy.decide("Bash", json.valueToTree(Map.of("command", command))).outcome();

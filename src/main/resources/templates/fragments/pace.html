@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="pace(pace)" class="pace">
+    <div class="spread small">
+        <span><span class="emoji">📼</span>
+            <b th:text="${pace.classesDone()} + '/' + ${pace.classesTotal()}">3/47</b>
+            <span th:text="#{pace.classes}">classes</span></span>
+        <b th:text="${pace.percent()} + '%'">12%</b>
+    </div>
+    <div class="progress"><div th:classappend="'w-' + ${pace.percent() / 5 * 5}"></div></div>
+    <p class="small muted" th:if="${pace.deadline() != null}"
+       th:text="#{pace.deadline(${pace.minutesLeft() / 60}, ${pace.daysLeft()}, ${#temporals.format(pace.deadline(), 'dd/MM')}, ${pace.minutesPerDay()})}">
+        61 h left · 165 days · 23 min/day</p>
+    <p class="small" th:if="${pace.next() != null}">
+        <span th:text="#{pace.next}">Next</span>: <span th:text="${pace.next()}">next</span>
+        <span class="pill" th:if="${!pace.nextReady()}" th:text="#{pace.notReady}">transcribing</span></p>
+    <p class="small" th:if="${pace.next() == null}" th:text="#{pace.finished}">Finished!</p>
+</div>
+</body>
+</html>

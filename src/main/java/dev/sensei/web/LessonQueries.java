@@ -10,6 +10,7 @@ import dev.sensei.lesson.QuestionType;
 import dev.sensei.lesson.TeacherProgress;
 import dev.sensei.lesson.Verdict;
 import dev.sensei.render.MarkdownRenderer;
+import dev.sensei.syllabus.CoursePlan;
 import dev.sensei.web.Views.Attempt;
 import dev.sensei.web.Views.LessonPage;
 import dev.sensei.web.Views.LessonSummary;
@@ -43,7 +44,8 @@ public class LessonQueries {
     private final JsonMapper json;
 
     public LessonQueries(LessonRepository lessons, LessonMessageRepository messages, MarkdownRenderer markdown,
-                         JsonMapper json) {
+                         JsonMapper json, dev.sensei.syllabus.CoursePlan plans) {
+        this.plans = plans;
         this.lessons = lessons;
         this.messages = messages;
         this.markdown = markdown;
@@ -57,6 +59,8 @@ public class LessonQueries {
                         Dashboard.firstAttemptScore(l)))
                 .toList();
     }
+
+    private final dev.sensei.syllabus.CoursePlan plans;
 
     @Transactional(readOnly = true)
     public LessonStatus status(Long lessonId) {
@@ -80,7 +84,8 @@ public class LessonQueries {
                 .toList();
         return new LessonPage(l.getId(), l.getCourse().getSlug(), l.getCourse().getName(), l.getNumber(), l.getTitle(),
                 l.getTopic(), l.getStatus(), markdown.toSafeHtml(l.getIntroMarkdown()),
-                markdown.toSafeHtml(teacherMarks(l.getSummaryMarkdown())), sections, msgs, answered);
+                markdown.toSafeHtml(teacherMarks(l.getSummaryMarkdown())), sections, msgs, answered,
+                plans.label(l.getCourse(), l.getSourceKeys()));
     }
 
     private QuestionView view(Question q, boolean answered) {
@@ -108,7 +113,8 @@ public class LessonQueries {
             }
         }
         boolean canRewrite = q.getLesson().getStatus() == LessonStatus.CORRECTED && a != null
-                && a.getVerdict() != null && a.getVerdict() != Verdict.CORRECT;
+                && a.getVerdict() != null && a.getVerdict() != Verdict.CORRECT
+                && CoursePlan.rewriteAllowed(q.getAnswers().size(), plans.maxRewrites(q.getLesson().getCourse()));
         return new QuestionView(q.getId(), q.getPosition(), q.getType(), markdown.toSafeHtml(q.getPromptMarkdown()),
                 options, response, responseLabel, a == null ? null : a.getVerdict(),
                 a == null ? "" : markdown.toSafeHtml(teacherMarks(a.getFeedbackMarkdown())), keyLabel, q.getAnswers().size(),
